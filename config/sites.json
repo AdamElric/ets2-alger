@@ -1,0 +1,20 @@
+{
+  "_doc": "Villes du jeu et sites d'entreprise. Coordonnées lon/lat. Il faut au moins deux villes avec des entreprises pour que le jeu propose des livraisons. Les jetons d'entreprise sont choisis dans le catalogue du jeu par scripts/24_mod_defs.py selon 'role'.",
+  "pays": {"token": "algeria", "nom": "Algérie", "nom_ar": "الجزائر", "code": "DZ"},
+  "villes": [
+    {"token": "alger", "nom": "Alger", "nom_ar": "الجزائر", "centre": [3.0588, 36.7650], "largeur_m": 9000, "hauteur_m": 7000, "population": 2900000},
+    {"token": "rouiba", "nom": "Rouiba", "nom_ar": "الرويبة", "centre": [3.2830, 36.7350], "largeur_m": 6000, "hauteur_m": 5000, "population": 70000},
+    {"token": "oued_smar", "nom": "Oued Smar", "nom_ar": "وادي السمار", "centre": [3.1600, 36.7100], "largeur_m": 5000, "hauteur_m": 4000, "population": 40000},
+    {"token": "zeralda", "nom": "Zéralda", "nom_ar": "زرالدة", "centre": [2.8460, 36.7110], "largeur_m": 5000, "hauteur_m": 4000, "population": 60000}
+  ],
+  "sites": [
+    {"id": "port_alger_1", "ville": "alger", "role": "port", "ancre": [3.0700, 36.7690], "rayon_m": 900, "landuse": ["industrial", "port", "harbour", "commercial"]},
+    {"id": "port_alger_2", "ville": "alger", "role": "port", "ancre": [3.0790, 36.7590], "rayon_m": 900, "landuse": ["industrial", "port", "harbour", "commercial"]},
+    {"id": "zi_rouiba_1", "ville": "rouiba", "role": "usine", "ancre": [3.2950, 36.7300], "rayon_m": 2500, "landuse": ["industrial"]},
+    {"id": "zi_rouiba_2", "ville": "rouiba", "role": "entrepot", "ancre": [3.3150, 36.7350], "rayon_m": 2500, "landuse": ["industrial"]},
+    {"id": "zi_oued_smar_1", "ville": "oued_smar", "role": "entrepot", "ancre": [3.1600, 36.7080], "rayon_m": 2000, "landuse": ["industrial"]},
+    {"id": "zi_oued_smar_2", "ville": "oued_smar", "role": "usine", "ancre": [3.1450, 36.7150], "rayon_m": 2000, "landuse": ["industrial"]},
+    {"id": "zeralda_1", "ville": "zeralda", "role": "commerce", "ancre": [2.8500, 36.7130], "rayon_m": 2000, "landuse": ["commercial", "retail", "industrial"]}
+  ],
+  "carburant": {"espacement_m": 4000, "max": 30, "classes_route": ["motorway", "trunk", "primary"], "distance_route_m": 45, "auvent_m2": [150, 1500]}
+}

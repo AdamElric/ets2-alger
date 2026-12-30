@@ -1,0 +1,55 @@
+# Construit le mod « Alger » sur le PC Windows du joueur, de bout en bout.
+#
+# Prérequis : .NET 10 SDK, Python 3.11+ (pip install geopandas networkx pillow trimesh shapely),
+# Euro Truck Simulator 2, et les SCS Conversion Tools (https://modding.scssoft.com/wiki/Documentation/Tools/Conversion_Tools).
+#
+# Usage (PowerShell, depuis la racine du dépôt) :
+#   .\tools\construire_mod.ps1 -Jeu "C:\Program Files (x86)\Steam\steamapps\common\Euro Truck Simulator 2" `
+#       -Conversion "C:\scs\conversion_tools"
+param(
+    [Parameter(Mandatory = $true)][string]$Jeu,
+    [string]$Conversion = "",
+    [string]$DossierMod = "$([Environment]::GetFolderPath('MyDocuments'))\Euro Truck Simulator 2\mod",
+    [string]$Travail = "build"
+)
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force $Travail | Out-Null
+$net = "data\processed\network_game.json"
+$gen = "tools\AlgerMapGen"
+
+Write-Host "1/6 Catalogue des définitions du jeu"
+dotnet run -c Release --project $gen -- $net "$Travail\map_essai" alger --game $Jeu --catalog "$Travail\game_catalog.json" --sans-panneaux
+
+Write-Host "2/6 Choix de l'habillage des routes"
+python scripts\22_habillage.py --catalog "$Travail\game_catalog.json" --out "$Travail\habillage_resolu.json"
+
+Write-Host "3/6 Pays, villes et entreprises"
+python scripts\24_mod_defs.py --catalog "$Travail\game_catalog.json" --network $net --mod "$Travail\mod" --out "$Travail\entreprises_resolues.json"
+
+Write-Host "4/6 Carte : routes, carrefours, sites, panneaux"
+Remove-Item -Recurse -Force "$Travail\map" -ErrorAction SilentlyContinue
+dotnet run -c Release --project $gen -- $net "$Travail\map" alger --game $Jeu `
+    --habillage "$Travail\habillage_resolu.json" --entreprises "$Travail\entreprises_resolues.json" --report "$Travail\rapport_carrefours.csv"
+if (Test-Path "tools\AlgerNatureGen") {
+    Write-Host "   nature (AlgerNatureGen)"
+    dotnet run -c Release --project tools\AlgerNatureGen -- "$Travail\map" alger
+}
+
+$modeles = @()
+if ($Conversion -ne "") {
+    Write-Host "5/6 Conversion des modèles (panneaux) avec les SCS Conversion Tools"
+    $base = Join-Path $Conversion "base"
+    Remove-Item -Recurse -Force (Join-Path $base "model\dz_alger") -ErrorAction SilentlyContinue
+    Copy-Item -Recurse -Force "assets\pix\model" $base
+    Push-Location $Conversion; cmd /c convert.cmd; Pop-Location
+    $modeles = @((Join-Path $Conversion "rsrc\base\@cache"))
+} else {
+    Write-Host "5/6 (sauté : pas de -Conversion, les panneaux manqueront)"
+}
+
+Write-Host "6/6 Paquet .scs"
+python scripts\26_package.py --map "$Travail\map" --defs "$Travail\mod" --panneaux assets\pix --modeles $modeles --out "$Travail\alger.scs"
+New-Item -ItemType Directory -Force $DossierMod | Out-Null
+Copy-Item -Force "$Travail\alger.scs" $DossierMod
+Write-Host "Mod copié dans $DossierMod. Dans le jeu : Gestionnaire de mods > activer « Alger 1:1 »."
+Write-Host "Pour l'éditeur : copier $Travail\map dans Documents\Euro Truck Simulator 2\map (ouvrir alger, puis Map > Recompute map)."
