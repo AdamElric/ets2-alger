@@ -48,7 +48,7 @@ pad = 400
 ax.set_xlim(xmin - pad, xmax + pad); ax.set_ylim(ymin - pad, ymax + pad)
 ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel("")
 ax.legend(loc="lower right", fontsize=9, frameon=True, title="Classe (nb de routes)")
-ax.set_title("Alger : réseau routier pilote pour ETS2 (UTM 31N)", fontsize=13)
+ax.set_title("Alger : réseau routier pour ETS2 (UTM 31N)", fontsize=13)
 ax.text(0.005, 0.005, "© OpenStreetMap contributors (ODbL) via Overture Maps ; relief Copernicus DEM GLO-30",
         transform=ax.transAxes, fontsize=7, color="#333")
 fig.tight_layout()

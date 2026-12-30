@@ -40,6 +40,8 @@ THEMES = {
     "landuse": ("theme=base/type=land_use", ["id", "names", "subtype", "class", "geometry"], None),
     "landcover": ("theme=base/type=land_cover", ["id", "subtype", "geometry"], None),
     "water": ("theme=base/type=water", ["id", "names", "subtype", "class", "geometry"], None),
+    "divisions": ("theme=divisions/type=division_area",
+                  ["id", "names", "subtype", "class", "country", "region", "geometry"], None),
     "infrastructure": ("theme=base/type=infrastructure",
                        ["id", "names", "subtype", "class", "geometry"], None),
 }

@@ -31,7 +31,18 @@ UTM = "EPSG:32631"
 
 def load_config(path):
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        cfg = json.load(f)
+    cfg["_dir"] = str(pathlib.Path(path).resolve().parent)
+    return cfg
+
+
+def zone_geom(cfg):
+    """Zone de travail en lon/lat : polygone de la wilaya (zone_polygon, relatif au dossier
+    config) s'il est donné, sinon le rectangle zone_bbox."""
+    if cfg.get("zone_polygon"):
+        z = gpd.read_file(pathlib.Path(cfg["_dir"]) / cfg["zone_polygon"]).to_crs("EPSG:4326")
+        return z.union_all()
+    return box(*cfg["zone_bbox"])
 
 
 def dem_sampler(dem_path, bounds_utm, sigma_m):
@@ -87,7 +98,7 @@ def main():
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    zone = box(*cfg["zone_bbox"])
+    zone = zone_geom(cfg)
     roads = gpd.read_file(args.roads, bbox=tuple(cfg["zone_bbox"]))
     roads = roads[roads["class"].isin(cfg["road_classes"].keys())]
     roads = roads.clip(zone).explode(index_parts=False)

@@ -73,7 +73,7 @@ def main():
     roads = gpd.read_file(a.roads, bbox=tuple(cfg["zone_bbox"]))
     roads = roads[roads["class"].isin(cfg["road_classes"].keys())]
     roads = roads[roads.geometry.geom_type == "LineString"]
-    roads = roads[roads.geometry.centroid.within(box(*cfg["zone_bbox"]))].to_crs(UTM)
+    roads = roads[roads.geometry.centroid.within(rn.zone_geom(cfg))].to_crs(UTM)
     roads["name"] = roads["name"].fillna("")
 
     # 1. Graphe : un arc par morceau de segment entre deux connecteurs.
