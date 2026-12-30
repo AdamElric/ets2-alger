@@ -14,7 +14,7 @@ dans l'éditeur de cartes officiel du jeu.
 |---|---|
 | Extraction des données d'Alger (routes, bâtiments, lieux, sol, eau, relief) | fait, script `01` et `02` |
 | Réseau routier pilote (centre d'Alger, 473 km de routes, autoroute à tertiaire) | fait, script `03` |
-| Génération automatique d'une carte `.mbd` (routes seules) avec TruckLib | fait, `tools/AlgerMapGen` |
+| Génération automatique d'une carte `.mbd` avec TruckLib : routes, carrefours et prefabs | fait, prefabs à valider avec le jeu ([carrefours](docs/carrefours.md)) |
 | Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
 | Façades procédurales de tous les bâtiments + 5 bâtiments repères | fait, scripts `09` et `10`, voir [docs/facades.md](docs/facades.md) |
@@ -35,9 +35,10 @@ python scripts/03_build_road_network.py        # réseau jeu dans data/processed
 python scripts/04_preview.py --dem data/raw/dem/alger_dem_glo30.tif \
        --roads data/processed/roads_game.gpkg --out docs/img/apercu_reseau.png
 
-# Génère la carte dans le dossier user_map d'ETS2 (Windows) :
-dotnet run --project tools/AlgerMapGen -- data/processed/roads_game.json \
-       "%USERPROFILE%\Documents\Euro Truck Simulator 2\mod\user_map\map" alger
+# Génère la carte (routes + prefabs de carrefour lus dans le jeu) dans user_map (Windows) :
+dotnet run --project tools/AlgerMapGen -- data/processed/network_game.json \
+       "%USERPROFILE%\Documents\Euro Truck Simulator 2\mod\user_map\map" alger \
+       --game "C:\Program Files (x86)\Steam\steamapps\common\Euro Truck Simulator 2"
 ```
 
 Puis lancer l'éditeur (`eurotrucks2.exe -force_mods -64bit` puis `edit alger` dans la console),
@@ -53,6 +54,7 @@ python scripts/07_massing_models.py     # maquette 3D .glb -> data/processed/mas
 python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
 python scripts/09_facades.py            # façades -> data/processed/facades/ (1,9 Go)
 python scripts/10_landmarks.py          # repères -> data/processed/landmarks/
+python scripts/15_junctions.py          # carrefours + tronçons -> data/processed/network_game.json (voir docs/carrefours.md)
 ``` Voir [docs/pipeline.md](docs/pipeline.md).
 
 ## Organisation du dépôt

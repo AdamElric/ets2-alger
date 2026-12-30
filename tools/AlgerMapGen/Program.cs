@@ -1,59 +1,432 @@
 // Générateur de la carte ETS2 d'Alger.
-// Lit data/processed/roads_game.json (produit par scripts/03_build_road_network.py)
-// et écrit une carte .mbd utilisable dans l'éditeur de cartes d'ETS2.
+//
+// Entrée : data/processed/network_game.json (scripts/15_junctions.py) : carrefours avec leurs
+// branches et tronçons de route entre carrefours. (L'ancien roads_game.json du script 03 reste
+// accepté : routes seules, sans carrefours.)
+//
+// À chaque carrefour simple (té, fourche, croix, étoile, rond-point), le générateur choisit dans
+// les fichiers du jeu le prefab dont les branches collent le mieux aux angles réels, le pose,
+// l'oriente, et raccorde les routes à ses nœuds. Les carrefours complexes (échangeurs, places à
+// chaussées multiples) sont laissés ouverts pour être faits à la main, et listés.
 //
 // Usage :
-//   dotnet run --project tools/AlgerMapGen -- <roads_game.json> <dossier map> [nom]
-// Exemple (Windows) :
-//   dotnet run --project tools/AlgerMapGen -- data/processed/roads_game.json
-//       "%USERPROFILE%\Documents\Euro Truck Simulator 2\mod\user_map\map" alger
+//   dotnet run --project tools/AlgerMapGen -- <network_game.json> <dossier map> [nom]
+//       [--game "C:\Program Files (x86)\Steam\steamapps\common\Euro Truck Simulator 2"]
+//       [--prefabs prefab_candidates.json] [--report rapport_carrefours.csv]
+//   --game     : lit les prefabs du jeu (def.scs, base.scs...) pour choisir ceux des carrefours ;
+//                écrit aussi la liste retenue dans prefab_candidates.json (réutilisable).
+//   --prefabs  : liste de prefabs déjà extraite (évite de relire le jeu).
+//   Sans --game ni --prefabs : routes seules, carrefours laissés ouverts.
+//   --make-test-prefabs <dossier> : écrit de faux prefabs (té, croix, rond-point) pour tester.
 //
-// Ensuite, dans l'éditeur : ouvrir la carte "alger", puis Map > Recompute map
+// Ensuite, dans l'éditeur : ouvrir la carte, puis Map > Recompute map
 // (TruckLib ne calcule pas les boîtes englobantes des objets).
 
+using System.Globalization;
 using System.Numerics;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using TruckLib;
+using TruckLib.HashFs;
+using TruckLib.Models.Ppd;
 using TruckLib.ScsMap;
+using TruckLib.Sii;
 
-if (args.Length < 2)
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+string? Opt(string name)
 {
-    Console.Error.WriteLine("Usage : AlgerMapGen <roads_game.json> <dossier map> [nom]");
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
+
+if (Opt("--make-test-prefabs") is string testDir)
+{
+    TestPrefabs.Write(testDir);
+    return 0;
+}
+var pos = args.TakeWhile(a => !a.StartsWith("--")).ToList();
+if (pos.Count < 2)
+{
+    Console.Error.WriteLine("Usage : AlgerMapGen <network_game.json> <dossier map> [nom] [--game DIR] [--prefabs F] [--report F]");
     return 1;
 }
-var jsonPath = args[0];
-var mapDir = args[1];
-var mapName = args.Length > 2 ? args[2] : "alger";
+string jsonPath = pos[0], mapDir = pos[1], mapName = pos.Count > 2 ? pos[2] : "alger";
 
 using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath));
-var meta = doc.RootElement.GetProperty("meta");
-var scale = meta.GetProperty("scale").GetSingle();
+var root = doc.RootElement;
+var scale = root.GetProperty("meta").GetProperty("scale").GetSingle();
 
 var map = new Map();
-// 1:1 : le pipeline Python applique déjà l'échelle choisie aux coordonnées.
+// 1:1 : le pipeline Python applique déjà l'échelle aux coordonnées.
 // Ces deux valeurs règlent l'écoulement du temps en jeu (ETS2 d'origine : 19 et 3).
 map.NormalScale = scale >= 0.99f ? 1 : 1 / scale;
 map.CityScale = scale >= 0.99f ? 1 : 1 / scale;
 
-int nRoads = 0, nItems = 0, nSkipped = 0;
-foreach (var r in doc.RootElement.GetProperty("roads").EnumerateArray())
-{
-    var pts = r.GetProperty("points").EnumerateArray()
-        .Select(p => new Vector3(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle()))
-        .ToList();
-    if (pts.Count < 2) { nSkipped++; continue; }
-    var look = r.GetProperty("road_look").GetString()!;
+static Vector3 V(JsonElement p) => new(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle());
 
-    var road = Road.Add(map, pts[0], pts[1], look);
-    nItems++;
-    for (int i = 2; i < pts.Count; i++)
+// --- Ancien format : routes seules -------------------------------------------------------
+if (!root.TryGetProperty("junctions", out var junctionsEl))
+{
+    int n = 0;
+    foreach (var r in root.GetProperty("roads").EnumerateArray())
     {
-        road = road.Append(pts[i]);
-        nItems++;
+        var pts = r.GetProperty("points").EnumerateArray().Select(V).ToList();
+        if (pts.Count < 2) continue;
+        var road = Road.Add(map, pts[0], pts[1], r.GetProperty("road_look").GetString()!);
+        for (int i = 2; i < pts.Count; i++) road = road.Append(pts[i]);
+        n++;
+    }
+    map.Save(mapDir, mapName, true);
+    Console.WriteLine($"{n} routes écrites (ancien format, sans carrefours).");
+    return 0;
+}
+
+// --- Prefabs disponibles ---------------------------------------------------------------------
+List<PrefabInfo> catalog = new();
+if (Opt("--prefabs") is string pf)
+    catalog = PrefabCatalog.LoadList(pf);
+else if (Opt("--game") is string gameDir)
+{
+    catalog = PrefabCatalog.FromGame(gameDir);
+    PrefabCatalog.SaveList(catalog, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(jsonPath))!, "prefab_candidates.json"));
+}
+Console.WriteLine($"{catalog.Count} prefabs de carrefour candidats.");
+
+// --- Carrefours : choix et pose des prefabs -------------------------------------------------
+var placed = new Dictionary<string, (Prefab prefab, Dictionary<int, ushort> armToNode, Vector3 centre)>();
+var openJunctions = new Dictionary<string, (Vector3 centre, float radius)>();
+var report = new StringBuilder("id;type;branches;prefab;ecart_angle_max_deg;statut\n");
+var stats = new Dictionary<string, int>();
+void Count(string k) => stats[k] = stats.GetValueOrDefault(k) + 1;
+
+foreach (var j in junctionsEl.EnumerateArray())
+{
+    string id = j.GetProperty("id").GetString()!, type = j.GetProperty("type").GetString()!;
+    var centre = V(j.GetProperty("position"));
+    float radius = j.GetProperty("radius_m").GetSingle();
+    var arms = j.GetProperty("arms").EnumerateArray()
+        .Select(a => (edge: a.GetProperty("edge").GetInt32(), end: a.GetProperty("end").GetString()!,
+                      bearing: a.GetProperty("bearing").GetSingle(), cls: a.GetProperty("cls").GetString()!))
+        .ToList();
+    openJunctions[id] = (centre, radius);
+    if (type is "manuel" or "passage" || catalog.Count == 0)
+    {
+        report.AppendLine($"{id};{type};{arms.Count};;;{(catalog.Count == 0 ? "sans prefabs" : "à faire à la main")}");
+        Count(type is "manuel" or "passage" ? "manuel" : "ouvert");
+        continue;
+    }
+    var best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, type == "rond_point");
+    if (best is null)
+    {
+        report.AppendLine($"{id};{type};{arms.Count};;;aucun prefab adapté");
+        Count("sans_prefab_adapte");
+        continue;
+    }
+    var (info, shift, theta, err) = best.Value;
+    var prefab = Prefab.Add(map, centre, new Token(info.Token), info.Descriptor!, Matcher.Yaw(theta, info.Token, info.Descriptor!));
+    // recentre : le centre des nœuds du prefab sur le centre du carrefour
+    var c = prefab.Nodes.Aggregate(Vector3.Zero, (s, n) => s + n.Position) / prefab.Nodes.Count;
+    prefab.Translate(centre - c);
+    // branche -> nœud, d'après les positions réelles une fois posé
+    var armToNode = new Dictionary<int, ushort>();
+    var free = Enumerable.Range(0, prefab.Nodes.Count).ToList();
+    foreach (var (a, ai) in arms.Select((a, ai) => (a, ai)).OrderBy(x => x.a.bearing))
+    {
+        int k = free.OrderBy(k => Matcher.AngDiff(Matcher.Bearing(prefab.Nodes[k].Position - centre), a.bearing)).First();
+        free.Remove(k);
+        armToNode[a.edge * 2 + (a.end == "from" ? 0 : 1)] = (ushort)k;
+    }
+    placed[id] = (prefab, armToNode, centre);
+    report.AppendLine($"{id};{type};{arms.Count};{info.Token} ({info.PpdPath});{err:F1};posé");
+    Count("pose_" + type);
+}
+
+// --- Routes ------------------------------------------------------------------------------------
+int nRoads = 0, nItems = 0, attachErrors = 0, skipped = 0;
+foreach (var e in root.GetProperty("edges").EnumerateArray())
+{
+    int eid = e.GetProperty("id").GetInt32();
+    var look = new Token(e.GetProperty("road_look").GetString()!);
+    var pts = e.GetProperty("points").EnumerateArray().Select(V).ToList();
+    string from = e.GetProperty("from").GetString()!, to = e.GetProperty("to").GetString()!;
+
+    // nœud de prefab ou bord du carrefour ouvert à chaque bout
+    (Prefab p, ushort node)? startP = null, endP = null;
+    if (placed.TryGetValue(from, out var A) && A.armToNode.TryGetValue(eid * 2, out var na)) startP = (A.prefab, na);
+    if (placed.TryGetValue(to, out var B) && B.armToNode.TryGetValue(eid * 2 + 1, out var nb)) endP = (B.prefab, nb);
+
+    // Toujours partir d'un prefab quand il y en a un, et finir de préférence sur un nœud qui n'est
+    // pas l'origine du prefab (TruckLib refuse d'y raccorder l'arrière d'une route).
+    if (endP is { } e0 && (startP is null || e0.node == e0.p.Origin))
+    {
+        (startP, endP) = (endP, startP);
+        (from, to) = (to, from);
+        pts.Reverse();
+    }
+    float Keep(string jid, (Prefab p, ushort node)? pn)
+    {
+        if (pn is { } q) return Vector2.Distance(XZ(q.p.Nodes[q.node].Position), XZ(placed[jid].centre)) + 4f;
+        return openJunctions.TryGetValue(jid, out var oj) ? oj.radius : 0f;
+    }
+    float r0 = Keep(from, startP), r1 = Keep(to, endP);
+    var c0 = placed.TryGetValue(from, out var pa) ? pa.centre : openJunctions.TryGetValue(from, out var oa) ? oa.centre : pts[0];
+    var c1 = placed.TryGetValue(to, out var pb) ? pb.centre : openJunctions.TryGetValue(to, out var ob) ? ob.centre : pts[^1];
+    var mid = pts.Where(p => (r0 == 0 || Vector2.Distance(XZ(p), XZ(c0)) > r0) &&
+                             (r1 == 0 || Vector2.Distance(XZ(p), XZ(c1)) > r1)).ToList();
+    if (startP is { } s0) mid.Insert(0, s0.p.Nodes[s0.node].Position);
+    if (endP is { } s1) mid.Add(s1.p.Nodes[s1.node].Position);
+    if (mid.Count < 2 || (startP is null && endP is null && mid.Count < pts.Count && mid.Count < 3))
+    {
+        // tronçon court entre deux carrefours : on le garde entier (ou nœud à nœud) plutôt que de
+        // laisser un trou dans le réseau
+        var a0 = startP is { } q0 ? q0.p.Nodes[q0.node].Position : pts[0];
+        var a1 = endP is { } q1 ? q1.p.Nodes[q1.node].Position : pts[^1];
+        mid = startP is null && endP is null ? pts : new List<Vector3> { a0, a1 };
+        if (Vector3.Distance(mid[0], mid[^1]) < 2f) { skipped++; continue; }
+    }
+
+    // Depuis un prefab, TruckLib oriente la route selon le sens du nœud : elle peut partir
+    // « vers l'avant » (Append) ou « vers l'arrière » (Prepend).
+    Road road;
+    bool fwd = true;
+    if (startP is { } sp)
+    {
+        try { road = sp.p.AppendRoad(sp.node, mid[1], look, 0f, 0f); }
+        catch (Exception ex) { attachErrors++; Console.Error.WriteLine($"départ {from} : {ex.Message}"); continue; }
+        fwd = road.ForwardItem is null;
+    }
+    else road = Road.Add(map, mid[0], mid[1], look);
+    nItems++;
+    Road Extend(Road r, Vector3 p) => fwd ? r.Append(p) : r.Prepend(p);
+    int last = endP is null ? mid.Count : mid.Count - 1;
+    for (int i = 2; i < last; i++) { road = Extend(road, mid[i]); nItems++; }
+    if (endP is { } ep)
+    {
+        if (mid.Count > 2) { road = Extend(road, mid[^1]); nItems++; }
+        var endNode = fwd ? road.ForwardNode : road.Node;
+        try
+        {
+            ep.p.Attach(ep.node, endNode);
+        }
+        catch (Exception ex) { attachErrors++; if (attachErrors <= 3) Console.Error.WriteLine($"raccord {to} : {ex.Message}"); }
     }
     nRoads++;
 }
 
+static Vector2 XZ(Vector3 v) => new(v.X, v.Z);
+
 map.Save(mapDir, mapName, true);
-Console.WriteLine($"{nRoads} routes, {nItems} tronçons écrits dans {Path.Combine(mapDir, mapName)} " +
-                  $"({nSkipped} ignorées). Pensez à Map > Recompute map dans l'éditeur.");
+var reportPath = Opt("--report") ?? Path.Combine(mapDir, mapName + "_carrefours.csv");
+File.WriteAllText(reportPath, report.ToString(), Encoding.UTF8);
+Console.WriteLine($"{nRoads} routes ({nItems} tronçons), {placed.Count} prefabs posés, {attachErrors} raccords ratés, {skipped} tronçons trop courts ignorés.");
+Console.WriteLine("Carrefours : " + string.Join(", ", stats.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}")));
+Console.WriteLine($"Rapport : {reportPath}. Pensez à Map > Recompute map dans l'éditeur.");
 return 0;
+
+
+// ===================================================================================================
+record PrefabInfo(string Token, string PpdPath, float[] Bearings, float[] Dists, int[] Lanes)
+{
+    public PrefabDescriptor? Descriptor { get; set; }
+}
+
+static class Matcher
+{
+    static float yawSign = 0;
+
+    public static float Bearing(Vector3 v) => (float)((Math.Atan2(v.X, -v.Z) * 180 / Math.PI + 360) % 360);
+    public static float AngDiff(float a, float b) { var d = Math.Abs((a - b) % 360); return d > 180 ? 360 - d : d; }
+
+    public static List<Vector3> PlaceScratch(string token, PrefabDescriptor ppd, Quaternion q)
+    {
+        var m = new Map();
+        var p = Prefab.Add(m, Vector3.Zero, new Token(token), ppd, q);
+        return p.Nodes.Select(x => x.Position).ToList();
+    }
+
+    // Rotation autour de Y qui fait tourner les caps de +theta (sens horaire vu du dessus) ;
+    // le sens est mesuré une fois sur un vrai prefab.
+    public static Quaternion Yaw(float thetaDeg, string token, PrefabDescriptor ppd)
+    {
+        if (yawSign == 0)
+        {
+            var a = PlaceScratch(token, ppd, Quaternion.Identity);
+            var r = PlaceScratch(token, ppd, Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2));
+            float d = (Bearing(r[1] - r[0]) - Bearing(a[1] - a[0]) + 360) % 360;
+            yawSign = Math.Abs(d - 90) < 5 ? 1 : -1;
+        }
+        return Quaternion.CreateFromAxisAngle(Vector3.UnitY, yawSign * thetaDeg * MathF.PI / 180);
+    }
+
+    static int ExpectedLanes(string cls) => cls is "motorway" or "trunk" ? 2 : 1;
+
+    public static (PrefabInfo, int, float, float)? Best(List<PrefabInfo> cat, List<(float bearing, string cls)> arms,
+                                                         float radius, bool roundabout)
+    {
+        int n = arms.Count;
+        var sorted = arms.OrderBy(a => a.bearing).ToList();
+        (PrefabInfo, int, float, float)? best = null;
+        float bestCost = float.MaxValue;
+        foreach (var p in cat)
+        {
+            if (p.Bearings.Length != n) continue;
+            bool isRound = p.PpdPath.Contains("round", StringComparison.OrdinalIgnoreCase);
+            if (isRound != roundabout) continue;
+            var order = Enumerable.Range(0, n).OrderBy(k => p.Bearings[k]).ToArray();
+            for (int m = 0; m < n; m++)
+            {
+                // décalage moyen (circulaire) entre caps réels et caps du prefab
+                double sx = 0, sy = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var d = (sorted[i].bearing - p.Bearings[order[(i + m) % n]]) * Math.PI / 180;
+                    sx += Math.Cos(d); sy += Math.Sin(d);
+                }
+                float theta = (float)(Math.Atan2(sy, sx) * 180 / Math.PI);
+                float err = 0, lanes = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int k = order[(i + m) % n];
+                    err = Math.Max(err, AngDiff(sorted[i].bearing, p.Bearings[k] + theta));
+                    lanes += Math.Abs(p.Lanes[k] - ExpectedLanes(sorted[i].cls));
+                }
+                if (err > 30) continue;
+                float size = Math.Abs(p.Dists.Average() - radius);
+                float cost = err + 8 * lanes + 0.3f * size;
+                if (cost < bestCost) { bestCost = cost; best = (p, m, theta, err); }
+            }
+        }
+        return best;
+    }
+}
+
+static class PrefabCatalog
+{
+    static readonly Regex Include = new(@"cross|round|fork|junction|/t_|tjunc|x_", RegexOptions.IgnoreCase);
+    static readonly Regex Exclude = new(@"company|gas|fuel|park|toll|border|depot|ferry|train|rail|service|rest|garage|dealer|truck_|bus|recruit|weigh|quarry|port|airport|tunnel|bridge|_end|gate", RegexOptions.IgnoreCase);
+
+    public static PrefabInfo? Describe(string token, string ppdPath, PrefabDescriptor ppd)
+    {
+        int n = ppd.Nodes.Count;
+        if (n < 3 || n > 6 || ppd.SpawnPoints.Count > 0) return null;
+        // TruckLib oriente un prefab d'après le nœud d'origine : on mesure les caps des nœuds sur un
+        // prefab posé sans rotation, dans une carte brouillon (l'ordre des nœuds reste celui du .ppd).
+        var w = Matcher.PlaceScratch(token, ppd, Quaternion.Identity);
+        var c = w.Aggregate(Vector3.Zero, (s, x) => s + x) / n;
+        var b = w.Select(x => Matcher.Bearing(x - c)).ToArray();
+        var d = w.Select(x => Vector2.Distance(new(x.X, x.Z), new(c.X, c.Z))).ToArray();
+        var lanes = ppd.Nodes.Select(x => Math.Max(x.InputLines.Count(l => l >= 0), x.OutputLines.Count(l => l >= 0))).ToArray();
+        if (lanes.Any(l => l == 0)) return null;
+        return new PrefabInfo(token, ppdPath, b, d, lanes) { Descriptor = ppd };
+    }
+
+    public static List<PrefabInfo> FromGame(string gameDir)
+    {
+        var fs = new MultiFs(Directory.GetFiles(gameDir, "*.scs")
+            .Where(f => !Path.GetFileName(f).StartsWith("locale"))
+            .Select(f => { try { return (IFileSystem)HashFsReader.Open(f); } catch { return null; } })
+            .Where(r => r is not null).ToList()!);
+        var units = new List<Unit>();
+        foreach (var sii in new[] { "/def/world/prefab.sii" }.Concat(fs.GetFiles("/def/world").Where(f => Regex.IsMatch(f, @"prefab\..*\.sii$"))))
+        {
+            try { units.AddRange(SiiFile.Open(sii, fs, true).Units); }
+            catch (Exception ex) { Console.Error.WriteLine($"lecture {sii} : {ex.Message}"); }
+        }
+        var list = new List<PrefabInfo>();
+        foreach (var u in units.Where(u => u.Class == "prefab_model"))
+        {
+            if (!u.Attributes.TryGetValue("prefab_desc", out var pdObj) || pdObj is not string ppdPath) continue;
+            if (!Include.IsMatch(ppdPath) || Exclude.IsMatch(ppdPath)) continue;
+            var token = u.Name.StartsWith("prefab.") ? u.Name[7..] : u.Name;
+            try
+            {
+                var info = Describe(token, ppdPath, PrefabDescriptor.Load(fs.ReadAllBytes(ppdPath)));
+                if (info is not null) list.Add(info);
+            }
+            catch { /* ppd illisible : ignoré */ }
+        }
+        return list;
+    }
+
+    public static void SaveList(List<PrefabInfo> list, string path)
+    {
+        // on garde les .ppd extraits à côté pour relancer sans le jeu
+        var dir = Path.Combine(Path.GetDirectoryName(path)!, "prefab_ppd");
+        Directory.CreateDirectory(dir);
+        var rows = list.Select(p =>
+        {
+            var local = Path.Combine(dir, p.Token + ".ppd");
+            p.Descriptor!.Save(local);
+            return new { token = p.Token, ppd = p.PpdPath, local };
+        });
+        File.WriteAllText(path, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine($"Liste des prefabs : {path}");
+    }
+
+    public static List<PrefabInfo> LoadList(string path)
+    {
+        var baseDir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        using var d = JsonDocument.Parse(File.ReadAllText(path));
+        var list = new List<PrefabInfo>();
+        foreach (var r in d.RootElement.EnumerateArray())
+        {
+            var local = r.GetProperty("local").GetString()!;
+            if (!Path.IsPathRooted(local)) local = Path.Combine(baseDir, local);
+            var info = Describe(r.GetProperty("token").GetString()!, r.GetProperty("ppd").GetString()!, PrefabDescriptor.Open(local));
+            if (info is not null) list.Add(info);
+        }
+        return list;
+    }
+}
+
+// Plusieurs archives .scs vues comme un seul système de fichiers (la dernière ouverte gagne).
+class MultiFs(List<IFileSystem> parts) : IFileSystem
+{
+    public char DirectorySeparator => '/';
+    IFileSystem? Find(string p) => parts.LastOrDefault(f => { try { return f.FileExists(p); } catch { return false; } });
+    public bool FileExists(string p) => Find(p) is not null;
+    public bool DirectoryExists(string p) => parts.Any(f => { try { return f.DirectoryExists(p); } catch { return false; } });
+    public IList<string> GetFiles(string p) => parts.SelectMany(f => { try { return f.GetFiles(p); } catch { return new List<string>(); } }).Distinct().ToList();
+    public byte[] ReadAllBytes(string p) => (Find(p) ?? throw new FileNotFoundException(p)).ReadAllBytes(p);
+    public string ReadAllText(string p) => (Find(p) ?? throw new FileNotFoundException(p)).ReadAllText(p);
+    public string ReadAllText(string p, Encoding e) => (Find(p) ?? throw new FileNotFoundException(p)).ReadAllText(p, e);
+    public Stream Open(string p) => (Find(p) ?? throw new FileNotFoundException(p)).Open(p);
+    public string GetParent(string p) => p.Contains('/') ? p[..p.LastIndexOf('/')] : "";
+}
+
+// Faux prefabs pour tester le générateur sans les fichiers du jeu.
+static class TestPrefabs
+{
+    static ControlNode N(float x, float z)
+    {
+        var dir = Vector3.Normalize(new Vector3(-x, 0, -z)); // vers l'intérieur
+        return new ControlNode { Position = new Vector3(x, 0, z), Direction = dir, InputLines = new[] { 0, -1, -1, -1, -1, -1, -1, -1 }, OutputLines = new[] { 1, -1, -1, -1, -1, -1, -1, -1 } };
+    }
+
+    public static void Write(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var defs = new (string token, string path, (float, float)[] nodes)[]
+        {
+            ("testte", "/prefab2/cross_temp/test_t_cross.ppd", new[] { (-10f, 0f), (10f, 0f), (0f, 10f) }),
+            ("testx", "/prefab2/cross_temp/test_x_cross.ppd", new[] { (-10f, 0f), (10f, 0f), (0f, 10f), (0f, -10f) }),
+            ("testy", "/prefab2/cross_temp/test_fork_cross.ppd", new[] { (0f, 12f), (-8.7f, -5f), (8.7f, -5f) }),
+            ("testrp4", "/prefab2/roundabout/test_round4.ppd", new[] { (-18f, 0f), (18f, 0f), (0f, 18f), (0f, -18f) }),
+            ("testrp3", "/prefab2/roundabout/test_round3.ppd", new[] { (0f, 18f), (-15.6f, -9f), (15.6f, -9f) }),
+        };
+        var rows = new List<object>();
+        foreach (var (token, path, nodes) in defs)
+        {
+            var ppd = new PrefabDescriptor();
+            foreach (var (x, z) in nodes) ppd.Nodes.Add(N(x, z));
+            var local = Path.Combine(dir, token + ".ppd");
+            ppd.Save(local);
+            rows.Add(new { token, ppd = path, local = token + ".ppd" });
+        }
+        File.WriteAllText(Path.Combine(dir, "prefab_candidates.json"), JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }));
+        Console.WriteLine($"{defs.Length} faux prefabs écrits dans {dir}");
+    }
+}
