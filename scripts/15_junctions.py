@@ -97,13 +97,19 @@ def main():
     lines = [d["geom"] for _, _, d in G.edges(data=True)]
     node_pts = {n: Point(d["xy"]) for n, d in G.nodes(data=True)}
     ra_groups = []
-    for poly in polygonize(unary_union(lines)):
+    # anneaux nommés « rond-point » : polygonisés seuls, car des voies traversent parfois la place
+    by_name = {}
+    for _, _, d in G.edges(data=True):
+        if re.search(r"rond|دوار", d["name"], re.I):
+            by_name.setdefault(d["name"], []).append(d["geom"])
+    faces = [p for geoms in by_name.values() for p in polygonize(unary_union(geoms))]
+    for poly in faces + list(polygonize(unary_union(lines))):
         A, P = poly.area, poly.length
         if A < 150 or A > ROUNDABOUT_MAX_AREA or 4 * math.pi * A / P ** 2 < ROUNDABOUT_MIN_COMPACT:
             continue
         ring = poly.exterior.buffer(1.0)
         members = [n for n, p in node_pts.items() if ring.contains(p)]
-        if sum(1 for n in members if G.degree(n) >= 3) >= 3:
+        if sum(1 for n in members if G.degree(n) >= 3) >= 2:
             ra_groups.append((members, poly))
 
     # 3. Regroupement des nœuds de carrefour proches.

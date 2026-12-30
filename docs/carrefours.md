@@ -14,16 +14,16 @@ carrefours sans s'y arrêter. Il produit `data/processed/network_game.json` :
   pour chacun : position, rayon à réserver, branches (cap en degrés depuis le nord, classe) ;
 - **tronçons** d'un carrefour à l'autre, rééchantillonnés et avec l'altitude lissée.
 
-Zone pilote (classes tertiaire à autoroute) : 1 964 tronçons, 462 km, **1 014 carrefours** :
+Zone pilote (classes tertiaire à autoroute) : 1 946 tronçons, 460 km, **1 003 carrefours** :
 
 | Type | Nombre | Traitement |
 |---|---|---|
-| fourche (Y, 3 branches) | 370 | prefab automatique |
-| croix (4 branches) | 137 | prefab automatique |
+| fourche (Y, 3 branches) | 367 | prefab automatique |
+| croix (4 branches) | 135 | prefab automatique |
 | té (3 branches) | 105 | prefab automatique |
-| rond-point | 104 | prefab automatique (rond-point) |
-| étoile (5 branches) | 38 | prefab automatique si un prefab colle |
-| complexe | 260 | à la main : échangeurs d'autoroute, plus de 5 branches, plus de 70 m |
+| rond-point | 119 | prefab automatique (rond-point) |
+| étoile (5 branches) | 35 | prefab automatique si un prefab colle |
+| complexe | 242 | à la main : échangeurs d'autoroute, plus de 5 branches, plus de 70 m |
 
 `junctions_game.gpkg` donne la même liste pour QGIS (type, branches, noms des rues).
 
@@ -70,3 +70,20 @@ de relire le jeu. Puis dans l'éditeur : **Map > Recompute map**.
 
 En orange les routes OSM, en noir les routes de la carte générée, en vert les nœuds de prefab
 raccordés.
+
+## Vérification visuelle (Google Maps, 30/12/2026)
+
+Consultation à l'œil seulement, comme convenu avec Adam : rien n'est copié ni extrait.
+
+- **Street View n'existe quasiment pas à Alger** : pas de passage de la voiture Google, seulement
+  des photos 360° de particuliers (souvent en intérieur). La vérification se fait surtout sur la
+  vue satellite.
+- **Grande Poste** (photo 360° d'un particulier, 2020) : bâtiment blanc à trois arcs outrepassés
+  et coupoles d'angle, conforme au modèle de `10_landmarks.py`. Devant, une place piétonne avec
+  fontaine et escaliers du métro : ce n'est pas un carrefour routier, à garder piéton.
+- **Immeubles autour** : blancs, 6 à 7 niveaux plus un attique en retrait, angles arrondis,
+  balcon filant en fer forgé au 2e étage, rez-de-chaussée haut avec vitrines. Cohérent avec le
+  style « centre colonial » du générateur de façades ; les angles arrondis sont à ajouter.
+- **Place Audin et place du 1er Mai** : carrefours à 6 branches ou plus, marqués « à faire à la
+  main ». Le rond-point de la place du Pérou n'était pas reconnu (voies au travers de la place) :
+  corrigé par la détection par nom.
