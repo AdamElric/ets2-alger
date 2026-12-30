@@ -20,8 +20,8 @@ import os
 import shutil
 import sys
 
-import addon_utils
 import bpy
+import addon_utils  # disponible une fois bpy importé
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
@@ -43,6 +43,14 @@ if not os.path.exists(dst):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 addon_utils.enable("io_scs_tools", default_set=True, persistent=True)
 from io_scs_tools.utils import get_scs_globals  # noqa: E402
+from io_scs_tools.utils import printout as _printout  # noqa: E402
+
+# Sans interface : les rafraîchissements d'écran de l'add-on n'ont pas de fenêtre où se faire.
+_printout.immediate_messenger.report_message_and_redraw = lambda *a, **k: None
+
+# préréglages de shaders (chargés d'habitude par l'interface)
+from io_scs_tools.internals.containers import config as _config  # noqa: E402
+_config.update_shader_presets_path(os.path.join(dst, "shader_presets.txt"))
 
 project = os.path.abspath(a.project)
 out_dir = os.path.join(project, a.model_dir)
@@ -76,23 +84,13 @@ for o in meshes:
     bpy.context.view_layer.objects.active = o
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-# --- textures : PNG -> TGA dans le projet, matériaux SCS « dif »
-idx = json.load(open(os.path.join(a.textures, "textures.json")))
-tex_dir = os.path.join(out_dir, "tex")
-os.makedirs(tex_dir, exist_ok=True)
-for mat in list(bpy.data.materials):
-    base = mat.name.split(".")[0]
-    info = idx.get(base)
-    preset = "dif"
-    bpy.context.view_layer.objects.active = next(o for o in meshes if mat.name in [m.name for m in o.data.materials])
-    mat.scs_props.active_shader_preset_name = preset
-    if info:
-        src = os.path.join(a.textures, info["file"])
-        img = bpy.data.images.load(src)
-        img.file_format = "TARGA"
-        tga = os.path.join(tex_dir, base + ".tga")
-        img.save_render(tga) if False else img.save(filepath=tga)
-        mat.scs_props.shader_texture_base = "/" + os.path.relpath(tga, project).replace(os.sep, "/")
+# couleurs de sommet attendues par les shaders SCS : 0,5 = neutre (le jeu les double)
+for o in meshes:
+    for nm in ("Col", "Col_alpha"):
+        if nm not in o.data.color_attributes:
+            ca = o.data.color_attributes.new(name=nm, type="FLOAT_COLOR", domain="CORNER")
+            for d in ca.data:
+                d.color = (0.214, 0.214, 0.214, 1.0)  # linéaire ; = 0,5 en sRGB côté exporteur
 
 # --- objet racine SCS
 for o in meshes:
@@ -102,6 +100,54 @@ root = bpy.context.active_object
 root.scs_props.scs_root_object_export_filepath = "//" + a.model_dir.replace(os.sep, "/")
 get_scs_globals().export_scope = "scenes"
 get_scs_globals().default_export_filepath = "//" + a.model_dir.replace(os.sep, "/")
+
+# --- textures : PNG -> TGA dans le projet, matériaux SCS « dif »
+idx = json.load(open(os.path.join(a.textures, "textures.json")))
+tex_dir = os.path.join(out_dir, "tex")
+os.makedirs(tex_dir, exist_ok=True)
+for mat in list(bpy.data.materials):
+    base = mat.name.split(".")[0]
+    info = idx.get(base)
+    preset = "dif"
+    bpy.context.view_layer.objects.active = next(o for o in meshes if mat.name in [m.name for m in o.data.materials])
+    from io_scs_tools.utils import material as _mat_utils
+    from io_scs_tools.internals import looks as _looks
+    preset_name, preset_section = _mat_utils.find_preset("eut2.dif", {})
+    mat.scs_props["active_shader_preset_name"] = preset_name
+    try:
+        _mat_utils.set_shader_data_to_material(mat, preset_section)
+    except Exception as e:  # nœuds de prévisualisation : sans effet sur l'export
+        print("  (prévisualisation ignorée :", type(e).__name__, ")")
+    mat.scs_props["mat_effect_name"] = "eut2.dif"
+    if info:
+        src = os.path.join(a.textures, info["file"])
+        img = bpy.data.images.load(src)
+        img.file_format = "TARGA"
+        tga = os.path.join(tex_dir, base + ".tga")
+        img.save_render(tga) if False else img.save(filepath=tga)
+        tex_path = "//" + os.path.relpath(tga, project).replace(os.sep, "/")  # "//" : relatif au projet SCS
+        try:
+            mat.scs_props.shader_texture_base = tex_path
+        except Exception:
+            pass
+        # sans interface, le rappel de mise à jour de l'add-on peut échouer (nœuds de vue 3D
+        # absents) : on écrit alors la valeur directement, sans rappel
+        if mat.scs_props.shader_texture_base != tex_path:
+            mat.scs_props["shader_texture_base"] = tex_path
+        # couche UV utilisée par la texture (celle importée du glTF)
+        obj = next(o for o in meshes if mat.name in [m.name for m in o.data.materials])
+        uv_name = obj.data.uv_layers[0].name if obj.data.uv_layers else "UVMap"
+        if len(mat.scs_props.shader_texture_base_uv) == 0:
+            it = mat.scs_props.shader_texture_base_uv.add()
+            it["tex_coord"] = 0
+        for it in mat.scs_props.shader_texture_base_uv:
+            it["value"] = uv_name
+        # .tobj texte (entrée des SCS Conversion Tools) : texture répétée
+        with open(tga[:-4] + ".tobj", "w") as f:
+            f.write(f"map\t2d\t{os.path.basename(tga)}\naddr\n\t\trepeat\n\t\trepeat\n")
+
+for mat in bpy.data.materials:
+    _looks.update_look_from_material(root, mat, True)
 
 # --- export PIX
 blend = os.path.join(project, a.name + ".blend")

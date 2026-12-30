@@ -246,6 +246,11 @@ MATTER = {  # matériau : (générateur, taille du motif en m)
     "bandeau_bleu": (lambda n: plaster(n, (70, 120, 170), 18, grime=0.04), 3.0),
     "bandeau_rouge": (lambda n: plaster(n, (170, 80, 70), 19, grime=0.04), 3.0),
     "dome_blanc": (lambda n: plaster(n, (246, 244, 238), 20, grime=0.06), 4.0),
+    "dome_vert": (lambda n: plaster(n, (60, 130, 100), 24, grime=0.04), 4.0),
+    "metal_blanc": (lambda n: cladding(n, (226, 228, 230), 25), 1.0),
+    "fer_beton": (lambda n: colorize(fbm(n, 4, 16, 26), (90, 60, 48), 0.15), 1.0),
+    "bronze": (lambda n: colorize(fbm(n, 4, 8, 27), (150, 110, 60), 0.08), 1.0),
+    "flamme": (lambda n: colorize(fbm(n, 4, 4, 28), (255, 150, 40), 0.1), 1.0),
 }
 ELEMENT = {  # matériau : générateur (plaqué 0..1 sur chaque quad)
     "vitre": lambda n: glass(n, 1),

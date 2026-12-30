@@ -54,4 +54,16 @@ python tools/scs_export/export_pix.py --addon BlenderTools/addon --glb build/ilo
     --project build/scs_project --textures data/processed/textures
 ```
 
-État au 30/12/2026 : script écrit, **pas encore exécuté** (voir le fil du projet).
+État au 30/12/2026 : **exécuté avec succès** sur l'îlot test (14 bâtiments du centre, autour de
+la Grande Poste), sans aucun avertissement de l'exporteur :
+
+- `model/alger/ilot_test/ilot_test.pim` : 117 774 sommets, 39 258 triangles, 17 matériaux ;
+- `ilot_test.pit` : matériaux `eut2.dif`, une texture `.tga` + `.tobj` par matériau dans `tex/` ;
+- décalage à reporter au placement dans l'éditeur : (-154,94 ; -1418,42 ; -24,33) m.
+
+Points réglés dans le script : chargement des préréglages de shaders sans interface, chemins
+de textures relatifs au projet (`//...`), couche UV liée à `_TEXCOORD0`, couches de couleur de
+sommet `Col`/`Col_alpha` à 0,5 (neutre ; valeur linéaire 0,214, l'exporteur convertit en sRGB).
+
+Reste à faire sous Windows : passer le dossier `model/` dans SCS Conversion Tools pour obtenir
+`.pmd/.pmg`, puis placer le modèle dans l'éditeur et le tester en jeu.
