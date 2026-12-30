@@ -1,0 +1,115 @@
+SiiNunit
+{
+model_def : model.dze_algr
+{
+	model_desc: "/model/dz_alger/panneaux/dze_algr.pmd"
+}
+model_def : model.dzd_algr_bl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_bl.pmd"
+}
+model_def : model.dzd_algr_br
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_br.pmd"
+}
+model_def : model.dzd_algr_bs
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_bs.pmd"
+}
+model_def : model.dzd_algr_wl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_wl.pmd"
+}
+model_def : model.dzd_algr_wr
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_wr.pmd"
+}
+model_def : model.dzd_algr_ws
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_algr_ws.pmd"
+}
+model_def : model.dze_ruib
+{
+	model_desc: "/model/dz_alger/panneaux/dze_ruib.pmd"
+}
+model_def : model.dzd_ruib_bl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_bl.pmd"
+}
+model_def : model.dzd_ruib_br
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_br.pmd"
+}
+model_def : model.dzd_ruib_bs
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_bs.pmd"
+}
+model_def : model.dzd_ruib_wl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_wl.pmd"
+}
+model_def : model.dzd_ruib_wr
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_wr.pmd"
+}
+model_def : model.dzd_ruib_ws
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_ruib_ws.pmd"
+}
+model_def : model.dze_osmr
+{
+	model_desc: "/model/dz_alger/panneaux/dze_osmr.pmd"
+}
+model_def : model.dzd_osmr_bl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_bl.pmd"
+}
+model_def : model.dzd_osmr_br
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_br.pmd"
+}
+model_def : model.dzd_osmr_bs
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_bs.pmd"
+}
+model_def : model.dzd_osmr_wl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_wl.pmd"
+}
+model_def : model.dzd_osmr_wr
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_wr.pmd"
+}
+model_def : model.dzd_osmr_ws
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_osmr_ws.pmd"
+}
+model_def : model.dze_zrld
+{
+	model_desc: "/model/dz_alger/panneaux/dze_zrld.pmd"
+}
+model_def : model.dzd_zrld_bl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_bl.pmd"
+}
+model_def : model.dzd_zrld_br
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_br.pmd"
+}
+model_def : model.dzd_zrld_bs
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_bs.pmd"
+}
+model_def : model.dzd_zrld_wl
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_wl.pmd"
+}
+model_def : model.dzd_zrld_wr
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_wr.pmd"
+}
+model_def : model.dzd_zrld_ws
+{
+	model_desc: "/model/dz_alger/panneaux/dzd_zrld_ws.pmd"
+}
+}

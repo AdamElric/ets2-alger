@@ -34,6 +34,25 @@ static class GameCatalog
         }
     }
 
+    static string SiiValue(object? v) => v switch
+    {
+        null => "null",
+        string s => "\"" + s.Replace("\"", "\\\"") + "\"",
+        Token t => t.ToString(),
+        bool b => b ? "true" : "false",
+        float f => f.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        double d => d.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        Vector2 v2 => FormattableString.Invariant($"({v2.X}, {v2.Y})"),
+        Vector3 v3 => FormattableString.Invariant($"({v3.X}, {v3.Y}, {v3.Z})"),
+        Vector4 v4 => FormattableString.Invariant($"({v4.X}, {v4.Y}, {v4.Z}, {v4.W})"),
+        Quaternion q => FormattableString.Invariant($"({q.W}; {q.X}, {q.Y}, {q.Z})"),
+        IFormattable fm => fm.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        _ => v.ToString() ?? "",
+    };
+
+    static object Sii(object? v) => v is System.Collections.IList l && v is not string
+        ? l.Cast<object>().Select(SiiValue).ToList() : SiiValue(v);
+
     public static void Dump(IFileSystem fs, string outPath)
     {
         var rows = new List<Dictionary<string, object?>>();
@@ -46,7 +65,9 @@ static class GameCatalog
             foreach (var u in units)
             {
                 var attrs = new Dictionary<string, object?>();
+                var sii = new Dictionary<string, object?>();
                 foreach (var (k, v) in u.Attributes)
+                {
                     attrs[k] = v switch
                     {
                         string s => s,
@@ -55,7 +76,29 @@ static class GameCatalog
                         null => null,
                         _ => v.ToString(),
                     };
-                rows.Add(new() { ["file"] = f, ["class"] = u.Class, ["name"] = u.Name, ["attrs"] = attrs });
+                    // forme SII de la valeur, pour recopier une unité du jeu (ville, pays, entreprise)
+                    sii[k] = Sii(v);
+                }
+                rows.Add(new() { ["file"] = f, ["class"] = u.Class, ["name"] = u.Name, ["attrs"] = attrs, ["sii"] = sii });
+            }
+        }
+        // entreprises : un fichier editor/<ville>.sii par entreprise suffit pour connaître ses prefabs
+        var coNames = rows.Where(r => (string)r["class"]! == "company_permanent")
+                          .Select(r => ((string)r["name"]!).Split('.').Last()).Distinct().ToList();
+        foreach (var co in coNames)
+        {
+            IList<string> ed;
+            try { ed = fs.GetFiles($"/def/company/{co}/editor"); } catch { continue; }
+            foreach (var f in ed.Where(x => x.EndsWith(".sii")).Take(1))
+            {
+                try
+                {
+                    foreach (var u in SiiFile.Open(f, fs, true).Units)
+                        rows.Add(new() { ["file"] = f, ["class"] = u.Class, ["name"] = u.Name, ["company"] = co,
+                            ["attrs"] = u.Attributes.ToDictionary(x => x.Key, x => (object?)(x.Value?.ToString())),
+                            ["sii"] = u.Attributes.ToDictionary(x => x.Key, x => (object?)Sii(x.Value)) });
+                }
+                catch (Exception ex) { Console.Error.WriteLine($"lecture {f} : {ex.Message}"); }
             }
         }
         File.WriteAllText(outPath, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = false }));

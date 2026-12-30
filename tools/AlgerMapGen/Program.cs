@@ -226,6 +226,117 @@ foreach (var j in junctionsEl.EnumerateArray())
     }
 }
 
+// --- Villes et sites (scripts/23_sites.py) ----------------------------------------------------
+if (root.TryGetProperty("villes", out var villesEl))
+    foreach (var v in villesEl.EnumerateArray())
+    {
+        var xz = v.GetProperty("position_xz");
+        var c = new Vector3(xz[0].GetSingle(), 0, xz[1].GetSingle());
+        // altitude : celle du carrefour le plus proche
+        var near = openJunctions.Values.OrderBy(o => Vector2.Distance(XZ(o.centre), XZ(c))).FirstOrDefault();
+        c.Y = near.centre.Y;
+        var ca = CityArea.Add(map, c, v.GetProperty("token").GetString()!, v.GetProperty("largeur_m").GetSingle(), v.GetProperty("hauteur_m").GetSingle());
+        Console.WriteLine($"Ville {ca.Name} ({ca.Width:0} x {ca.Height:0} m)");
+    }
+int nSites = 0;
+if (root.TryGetProperty("sites", out var sitesEl) && Opt("--entreprises") is string entPath)
+{
+    using var entDoc = JsonDocument.Parse(File.ReadAllText(entPath));
+    var roles = entDoc.RootElement.GetProperty("roles");
+    IFileSystem? gfs = Opt("--game") is string gd ? PrefabCatalog.OpenGame(gd) : null;
+    var ppdCache = new Dictionary<string, PrefabDescriptor>();
+    // voie d'accès de chaque site : le tronçon qui finit sur lui
+    var accessEdge = new Dictionary<string, int>();
+    var accessFrom = new Dictionary<string, string>();
+    var edgeEnds = new Dictionary<int, (string from, string to)>();
+    foreach (var e in root.GetProperty("edges").EnumerateArray())
+    {
+        accessEdge[e.GetProperty("to").GetString()!] = e.GetProperty("id").GetInt32();
+        accessFrom[e.GetProperty("to").GetString()!] = e.GetProperty("from").GetString()!;
+        edgeEnds[e.GetProperty("id").GetInt32()] = (e.GetProperty("from").GetString()!, e.GetProperty("to").GetString()!);
+    }
+    foreach (var st in sitesEl.EnumerateArray())
+    {
+        string sid = st.GetProperty("id").GetString()!, role = st.GetProperty("role").GetString()!, city = st.GetProperty("ville").GetString()!;
+        if (!roles.TryGetProperty(role, out var R) || R.GetProperty("prefab").GetString() is not { Length: > 0 } tok)
+        { report.AppendLine($"{sid};site {role};;;;pas de prefab trouvé dans le jeu"); continue; }
+        string ppdPath = R.GetProperty("ppd").GetString()!;
+        try
+        {
+            if (!ppdCache.TryGetValue(ppdPath, out var ppd))
+                ppdCache[ppdPath] = ppd = File.Exists(ppdPath) ? PrefabDescriptor.Open(ppdPath)
+                    : PrefabDescriptor.Load((gfs ?? throw new Exception("--game requis")).ReadAllBytes(ppdPath));
+            var spos = V(st.GetProperty("position"));
+            float cap = st.GetProperty("cap_vers_route").GetSingle();
+            // sens « vers la sortie » du prefab : de ses éléments (entreprise, pompes) vers le nœud 0,
+            // mesuré sur une pose d'essai, sans rotation puis tournée de 90°
+            float Out(Quaternion q)
+            {
+                var m = new Map();
+                var p = Prefab.Add(m, Vector3.Zero, tok, ppd, q);
+                var sl = p.SlaveItems.OfType<SingleNodeItem>().Select(x => x.Node.Position).ToList();
+                var inner = sl.Count > 0 ? sl.Aggregate(Vector3.Zero, (a, b) => a + b) / sl.Count
+                          : p.Nodes.Count > 1 ? p.Nodes.Skip(1).Aggregate(Vector3.Zero, (a, b) => a + b.Position) / (p.Nodes.Count - 1)
+                          : p.Nodes[0].Position - Vector3.UnitZ;
+                return Matcher.Bearing(p.Nodes[0].Position - inner);
+            }
+            float b0 = Out(Quaternion.Identity), b90 = Out(Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2));
+            float sign = Math.Abs(((b90 - b0 + 360) % 360) - 90) < 10 ? 1 : -1;
+            float theta = cap - b0;
+            var prefab = Prefab.Add(map, spos, tok, ppd, Quaternion.CreateFromAxisAngle(Vector3.UnitY, sign * theta * MathF.PI / 180));
+            if (R.TryGetProperty("variant", out var rv) && rv.GetString() is { Length: > 0 } vv) prefab.Variant = vv;
+            if (R.TryGetProperty("look", out var rl) && rl.GetString() is { Length: > 0 } ll) prefab.Look = ll;
+            foreach (var co in prefab.SlaveItems.OfType<Company>())
+            {
+                if (R.TryGetProperty("company", out var rc) && rc.GetString() is { Length: > 0 } cn) co.CompanyName = cn;
+                co.CityName = city;
+            }
+            if (accessEdge.TryGetValue(sid, out var ae))
+            {
+                placed[sid] = (prefab, new Dictionary<int, ushort> { [ae * 2 + 1] = 0 }, spos);
+                // l'entrée du site est l'origine de son prefab : le carrefour d'en face ne doit pas
+                // présenter son origine à la voie d'accès (deux origines ne se raccordent pas)
+                if (placed.TryGetValue(accessFrom[sid], out var tj) && tj.armToNode.TryGetValue(ae * 2, out var tn) && tn == 0)
+                {
+                    int n = tj.prefab.Nodes.Count;
+                    // nouvelle origine : un nœud dont la branche ne mène pas déjà à une origine
+                    bool Libre(int node)
+                    {
+                        foreach (var (key, nd) in tj.armToNode)
+                        {
+                            if (nd != node) continue;
+                            int eid = key / 2;
+                            var other = key % 2 == 0 ? edgeEnds[eid].to : edgeEnds[eid].from;
+                            int okey = eid * 2 + (key % 2 == 0 ? 1 : 0);
+                            if (placed.TryGetValue(other, out var op) && op.armToNode.TryGetValue(okey, out var on) && on == 0) return false;
+                        }
+                        return true;
+                    }
+                    int k = Enumerable.Range(1, n - 1).FirstOrDefault(Libre, 1);
+                    tj.prefab.ChangeOrigin((ushort)k);
+                    placed[accessFrom[sid]] = (tj.prefab, tj.armToNode.ToDictionary(x => x.Key, x => (ushort)((x.Value - k + n) % n)), tj.centre);
+                }
+            }
+            nSites++;
+        }
+        catch (Exception ex) { report.AppendLine($"{sid};site {role};;{tok};;pose impossible : {ex.Message}"); }
+    }
+}
+Console.WriteLine($"{nSites} sites (entreprises, stations-service) posés.");
+
+// --- Panneaux bilingues (scripts/25_panneaux.py) ----------------------------------------------
+int nPanneaux = 0;
+if (root.TryGetProperty("panneaux", out var panEl) && !args.Contains("--sans-panneaux"))
+    foreach (var pn in panEl.EnumerateArray())
+    {
+        var m = Model.Add(map, V(pn.GetProperty("position")), pn.GetProperty("model").GetString()!, "default", "default");
+        // face du panneau vers -Z (le nord) sans rotation ; une rotation de a autour de Y la tourne vers le cap -a
+        float capFace = pn.GetProperty("cap").GetSingle();
+        m.Node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -capFace * MathF.PI / 180);
+        nPanneaux++;
+    }
+Console.WriteLine($"{nPanneaux} panneaux posés.");
+
 // --- Routes ------------------------------------------------------------------------------------
 int nRoads = 0, nItems = 0, attachErrors = 0, skipped = 0;
 foreach (var e in root.GetProperty("edges").EnumerateArray())
@@ -566,6 +677,20 @@ static class TestPrefabs
             rows.Add(new { token, ppd = path, local = token + ".ppd" });
         }
         File.WriteAllText(Path.Combine(dir, "prefab_candidates.json"), JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }));
+        // faux dépôt et fausse station : un nœud d'entrée, l'intérieur au nord (z négatif)
+        var roles = new Dictionary<string, object>();
+        foreach (var (token, type) in new[] { ("testdepot", SpawnPointType.CompanyPoint), ("testgas", SpawnPointType.GasStation) })
+        {
+            var ppd = new PrefabDescriptor();
+            ppd.Nodes.Add(new ControlNode { Position = Vector3.Zero, Direction = new Vector3(0, 0, -1),
+                InputLines = new[] { 0, -1, -1, -1, -1, -1, -1, -1 }, OutputLines = new[] { 1, -1, -1, -1, -1, -1, -1, -1 } });
+            ppd.SpawnPoints.Add(new SpawnPoint { Type = type, Position = new Vector3(0, 0, -25) });
+            var local = Path.GetFullPath(Path.Combine(dir, token + ".ppd"));
+            ppd.Save(local);
+            foreach (var role in type == SpawnPointType.GasStation ? new[] { "carburant" } : new[] { "port", "usine", "entrepot", "commerce" })
+                roles[role] = new { prefab = token, ppd = local, company = "test_" + role };
+        }
+        File.WriteAllText(Path.Combine(dir, "entreprises_test.json"), JsonSerializer.Serialize(new { roles }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"{defs.Length} faux prefabs écrits dans {dir}");
     }
 }
