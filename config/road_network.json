@@ -1,0 +1,17 @@
+{
+  "_doc": "Paramètres du réseau routier. Voir docs/pipeline.md. road_look = look de route ETS2 (à choisir dans l'éditeur ; 'ger1' est celui de l'exemple TruckLib, à remplacer).",
+  "zone_bbox": [2.98, 36.72, 3.12, 36.80],
+  "origin_lonlat": [3.0603, 36.7856],
+  "scale": 1.0,
+  "dem_smoothing_m": 40,
+  "simplify_tolerance_m": 1.5,
+  "min_segment_m": 5,
+  "min_chain_length_m": 30,
+  "road_classes": {
+    "motorway":  {"road_look": "ger1", "max_segment_m": 80},
+    "trunk":     {"road_look": "ger1", "max_segment_m": 60},
+    "primary":   {"road_look": "ger1", "max_segment_m": 50},
+    "secondary": {"road_look": "ger1", "max_segment_m": 40},
+    "tertiary":  {"road_look": "ger1", "max_segment_m": 40}
+  }
+}

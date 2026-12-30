@@ -1,2 +1,62 @@
 # ets2-alger
-Mod ETS2 Alger
+
+Mod **Euro Truck Simulator 2** : une carte réaliste d'**Alger**, construite à partir de données
+géographiques libres (OpenStreetMap via Overture Maps, relief Copernicus 30 m), puis finalisée
+dans l'éditeur de cartes officiel du jeu.
+
+![Réseau routier pilote](docs/img/apercu_reseau.png)
+
+## Où en est le projet
+
+| Étape | État |
+|---|---|
+| Extraction des données d'Alger (routes, bâtiments, lieux, sol, eau, relief) | fait, script `01` et `02` |
+| Réseau routier pilote (centre d'Alger, 473 km de routes, autoroute à tertiaire) | fait, script `03` |
+| Génération automatique d'une carte `.mbd` (routes seules) avec TruckLib | fait, `tools/AlgerMapGen` |
+| Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
+
+Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
+
+## Démarrage rapide
+
+Prérequis : Python 3.11+, et .NET 10 SDK pour le générateur.
+
+```bash
+pip install -r requirements.txt
+python scripts/01_extract_overture.py          # ~1 min, ~250 Mo dans data/raw/
+python scripts/02_dem_copernicus.py            # relief 30 m dans data/raw/dem/
+python scripts/03_build_road_network.py        # réseau jeu dans data/processed/
+python scripts/04_preview.py --dem data/raw/dem/alger_dem_glo30.tif \
+       --roads data/processed/roads_game.gpkg --out docs/img/apercu_reseau.png
+
+# Génère la carte dans le dossier user_map d'ETS2 (Windows) :
+dotnet run --project tools/AlgerMapGen -- data/processed/roads_game.json \
+       "%USERPROFILE%\Documents\Euro Truck Simulator 2\mod\user_map\map" alger
+```
+
+Puis lancer l'éditeur (`eurotrucks2.exe -force_mods -64bit` puis `edit alger` dans la console),
+et faire **Map > Recompute map**. Voir [docs/pipeline.md](docs/pipeline.md).
+
+## Organisation du dépôt
+
+```
+config/            paramètres (zone, échelle, classes de routes, looks)
+scripts/           pipeline Python (extraction, relief, réseau, aperçu)
+tools/AlgerMapGen/ générateur C# de carte .mbd (bibliothèque TruckLib)
+data/processed/    réseau prêt pour le jeu (versionné, léger)
+data/raw/          données brutes (non versionnées : se régénèrent avec les scripts)
+docs/              sources et licences, pipeline, feuille de route, images
+```
+
+## Licences et crédits
+
+- Données routières, bâtiments : © les contributeurs d'OpenStreetMap, licence
+  [ODbL](https://opendatacommons.org/licenses/odbl/), via [Overture Maps](https://overturemaps.org).
+  Les fichiers de `data/processed/` sont des bases dérivées : elles restent sous ODbL.
+- Relief : Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH
+  2014-2018, fourni dans le cadre de COPERNICUS par l'Union européenne et l'ESA.
+- [TruckLib](https://github.com/sk-zk/TruckLib) (GPL v2) pour l'écriture du format de carte.
+
+Google Earth, Google Maps et Street View ne sont **pas** des sources de données du projet
+(leurs conditions interdisent l'extraction) : uniquement une référence visuelle. Voir
+[docs/sources-et-licences.md](docs/sources-et-licences.md).

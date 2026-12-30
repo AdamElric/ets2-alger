@@ -1,0 +1,5 @@
+data/raw/
+__pycache__/
+tools/**/bin/
+tools/**/obj/
+*.scs

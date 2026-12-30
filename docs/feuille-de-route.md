@@ -1,0 +1,27 @@
+# Feuille de route
+
+## Phase 0 : fondations (fait, 30/12/2026)
+- [x] Dépôt, doc des sources et licences
+- [x] Extraction OSM/Overture et relief Copernicus pour la wilaya
+- [x] Réseau routier pilote en coordonnées jeu, aperçu
+- [x] Générateur `.mbd` (routes) testé hors du jeu
+
+## Phase 1 : premier test en jeu (centre d'Alger)
+- [ ] Vérifier la version du jeu vs format 907 de TruckLib
+- [ ] Ouvrir la carte dans l'éditeur, Recompute, corriger ce qui casse
+- [ ] Choisir les looks de route par classe (autoroute 2x3, 2x2 urbaine, rue, etc.)
+- [ ] Récupérer `lanes` et `oneway` depuis OSM brut pour le nombre de voies et les sens uniques
+- [ ] Carrefours principaux : échangeurs de la rocade, place des Martyrs, Grande Poste, 1er Mai
+- [ ] Un dépôt de départ (port d'Alger) et un trajet jouable
+
+## Phase 2 : la ville
+- [ ] Bâtiments : gabarits par quartier (Casbah, centre haussmannien, cités, villas) depuis les
+      emprises OSM ; hauteurs depuis `num_floors`
+- [ ] Terrain et végétation depuis l'occupation du sol
+- [ ] Monuments modélisés : Maqam Echahid, Notre-Dame d'Afrique, Grande Poste, Jamaa el Djazaïr
+- [ ] Signalisation bilingue arabe / français, plaques algériennes
+
+## Phase 3 : extension
+- [ ] Autoroute Est-Ouest, aéroport Houari Boumediene, Rouïba, Blida
+- [ ] Choix de l'échelle définitive et raccord éventuel avec la carte du jeu ou *Africa Map*
+- [ ] Publication (Steam Workshop / forums) avec crédits ODbL
