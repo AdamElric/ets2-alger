@@ -104,3 +104,27 @@ dans un fichier que le script 15 relit à chaque passage (rayon autour d'un poin
 
 Pour ajouter une correction : une ligne de plus dans ce fichier (nom, lat, lon, rayon_m,
 action `rond_point`, `pas_rond_point` ou `manuel`), puis relancer le script 15.
+
+## Échangeurs et carrefours complexes automatisés (30/12/2026)
+
+À la demande d'Adam (« simplifier les échangeurs saugrenus en échangeurs simples »), il n'y a
+plus de catégorie « à faire à la main » :
+
+1. **Échangeurs découpés** (script 15) : un groupe de nœuds de plus de 70 m (échangeur, grande
+   place) est découpé en carrefours élémentaires, un par bifurcation (nœuds à moins de 12 m
+   regroupés). Chaque bretelle a ainsi sa fourche ou son té. Les autoroutes ne sont plus exclues.
+2. **Simplification** (script 15) : au-delà de 5 branches (6 pour un rond-point), on fusionne les
+   branches presque parallèles (chaussées séparées d'une même route, on garde la plus importante),
+   puis on retire les moins importantes ; 361 carrefours simplifiés sur la wilaya. Une branche
+   retirée s'arrête au bord du carrefour.
+3. **Repli dans le générateur** : si aucun prefab du jeu ne colle à 30°, on accepte 45°, puis on
+   retire une à une les branches les moins importantes jusqu'à trouver un prefab (minimum 3).
+4. **Nœud d'origine** : TruckLib refuse une route qui va de l'origine d'un prefab à l'origine
+   d'un autre. Le générateur choisit l'origine de chaque prefab (`ChangeOrigin`) pour l'éviter.
+
+Test sur toute la wilaya avec 7 faux prefabs (té, croix, Y, deux fourches de sortie, deux
+ronds-points) : **3 477 carrefours posés sur 3 560**, 11 293 nœuds de prefab raccordés sur
+11 315 (99,8 %), 3 raccords à refaire, listés dans le rapport `<carte>_carrefours.csv`. Avec les
+vrais prefabs du jeu (beaucoup plus de variantes), le reste devrait encore baisser.
+
+![Échangeurs du front de mer après découpage](img/echangeurs_test.png)

@@ -42,7 +42,9 @@ CLASS_RANK = {"motorway": 5, "trunk": 4, "primary": 3, "secondary": 2, "tertiary
 # Rayon (m) réservé au prefab autour du centre du carrefour, selon la plus grosse route.
 RADIUS = {"motorway": 30, "trunk": 24, "primary": 18, "secondary": 15, "tertiary": 12}
 CLUSTER_M = 22          # nœuds de carrefour plus proches que ça = un seul carrefour
-MAX_JUNCTION_M = 70     # au-delà : échangeur ou place complexe, à poser à la main
+MAX_JUNCTION_M = 70     # au-delà : échangeur ou grande place, découpé en carrefours élémentaires
+SPLIT_M = 12            # regroupement des nœuds dans un échangeur découpé
+MAX_ARMS = 5            # au-delà, le carrefour est simplifié (6 pour un rond-point)
 ROUNDABOUT_MAX_AREA = 25000
 ROUNDABOUT_MIN_COMPACT = 0.72
 CONN_RE = re.compile(r"connector_id'?:\s*'([^']+)'.*?'at'?:\s*([0-9.eE+-]+)", re.S)
@@ -159,9 +161,28 @@ def main():
         groups.setdefault(find(n), set()).add(n)
     for members, _ in ra_groups:
         groups.setdefault(find(members[0]), set()).update(members)
+    # Échangeurs et grandes places (groupe trop étendu, hors rond-point) : on les découpe en
+    # carrefours élémentaires, un par bifurcation (nœuds à moins de SPLIT_M regroupés), pour que
+    # chaque bretelle ait sa fourche ou son té au lieu d'un carrefour géant à faire à la main.
+    final = []
+    for root, members in groups.items():
+        pts = np.array([G.nodes[m]["xy"] for m in members])
+        ext = float(np.max(np.linalg.norm(pts - pts.mean(axis=0), axis=1))) * 2
+        if root in ra_roots or ext <= MAX_JUNCTION_M:
+            final.append((root, members, root in ra_roots))
+            continue
+        rest = [m for m in members if G.degree(m) >= 3]
+        while rest:
+            seed = rest.pop()
+            sub = {seed}
+            for m in list(rest):
+                if math.dist(G.nodes[m]["xy"], G.nodes[seed]["xy"]) <= SPLIT_M:
+                    sub.add(m)
+                    rest.remove(m)
+            final.append((seed, sub, False))
     node2j = {}
     junctions = []
-    for k, (root, members) in enumerate(groups.items()):
+    for k, (root, members, is_ra) in enumerate(final):
         pts = np.array([G.nodes[m]["xy"] for m in members])
         c = pts.mean(axis=0)
         ext = float(np.max(np.linalg.norm(pts - c, axis=1))) * 2
@@ -169,7 +190,7 @@ def main():
         for m in members:
             node2j[m] = jid
         junctions.append({"id": jid, "members": members, "c": c, "extent": ext,
-                          "roundabout": root in ra_roots})
+                          "roundabout": is_ra})
 
     # 4. Tronçons : on suit les chaînes de nœuds de degré 2 (hors carrefours) d'un bout à l'autre.
     def endpoint_key(n):
@@ -242,6 +263,35 @@ def main():
             p = g.interpolate(min(r + j["extent"] / 2, g.length * 0.9))
             j["arms"].append({"edge": i, "end": end, "cls": e["cls"], "name": e["name"],
                               "bearing": round(bearing(j["c"], (p.x, p.y)), 1)})
+    # Simplification des carrefours à trop de branches (accord d'Adam du 30/12) : on fusionne
+    # d'abord les branches presque parallèles (chaussées séparées d'une même route : on garde la
+    # plus importante), puis on retire les branches les moins importantes. Une branche retirée
+    # s'arrête au bord du carrefour (cul-de-sac).
+    n_simpl = 0
+    for j in junctions:
+        lim = MAX_ARMS + (1 if j["roundabout"] else 0)
+        arms = j["arms"]
+        if len(arms) <= lim:
+            continue
+        n_simpl += 1
+        weight = lambda x: (CLASS_RANK[x["cls"]], edges[x["edge"]]["geom"].length)
+        changed = True
+        while len(arms) > lim and changed:
+            changed = False
+            best = None
+            for x in arms:
+                for y in arms:
+                    if x is y:
+                        continue
+                    d = abs((x["bearing"] - y["bearing"] + 180) % 360 - 180)
+                    if d < 30 and (best is None or d < best[0]):
+                        best = (d, x, y)
+            if best:
+                _, x, y = best
+                arms.remove(min(x, y, key=weight))
+                changed = True
+        arms.sort(key=weight, reverse=True)
+        del arms[lim:]
     for j in junctions:
         j["arms"].sort(key=lambda x: x["bearing"])
         n = len(j["arms"])
@@ -249,8 +299,6 @@ def main():
         j["radius"] = max(RADIUS[c] for c, rk in CLASS_RANK.items() if rk == top) + j["extent"] / 2
         if j["roundabout"]:
             j["type"] = "rond_point"
-        elif j["extent"] > MAX_JUNCTION_M or n > 5 or top == 5:
-            j["type"] = "manuel"
         elif n <= 2:
             j["type"] = "passage"   # nœuds regroupés sans vraie bifurcation
         elif n == 3:
@@ -308,7 +356,7 @@ def main():
     for j in out_j:
         types[j["type"]] = types.get(j["type"], 0) + 1
     print(f"{len(out_edges)} tronçons, {sum(e['geom'].length for e in edges) / 1000:.1f} km ; "
-          f"{len(out_j)} carrefours : {types}")
+          f"{len(out_j)} carrefours : {types} ; {n_simpl} simplifiés")
 
 
 if __name__ == "__main__":
