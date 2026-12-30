@@ -33,6 +33,22 @@ Le tirage (couleur, volets, balcons…) est déterministe : un bâtiment donné 
 généré pareil. Les murs mitoyens n'ont pas d'ouverture ; les boutiques et portes ne sont que
 côté rue.
 
+## Observations sur photos (Google Images, 30/12/2026)
+
+Comme un moddeur, nous avons regardé des photos de rues d'Alger dans Google Images, à l'œil, pour en tirer des règles de style. Rien n'a été copié ni téléchargé : aucune image, aucune texture n'en vient.
+
+| Type | Ce qu'on voit sur les photos | Ce que fait le générateur |
+|---|---|---|
+| Centre colonial (Didouche Mourad, Larbi Ben M'hidi) | façades blanches, persiennes bleu clair, balcons en fer forgé à presque tous les étages, attiques et toits mansardés, boutiques hautes au rez-de-chaussée | balcons plus fréquents (90 %), attique en retrait sous toit de zinc sur la moitié des immeubles de 5 étages et plus |
+| Casbah | murs chaulés, petites fenêtres, étages en encorbellement sur rondins de bois, portes en arc, soubassement parfois peint | étage supérieur en saillie (0,7 m) sur rondins côté rue, soubassement ocre, rouge ou bleu sur 30 % des maisons |
+| Cités récentes (AADL, Bab Ezzouar) | tours blanches avec bandes verticales jaunes, bordeaux ou vert d'eau, loggias, paraboles | bandes verticales de couleur une travée sur trois sur 55 % des tours |
+| Banlieue (Baraki, Eucalyptus) | brique creuse rouge nue sur ossature béton, rideaux métalliques au rez-de-chaussée, dernier étage inachevé, fers en attente sur le toit | 30 % des maisons en brique nue avec poteaux et dalles béton visibles, rideaux de local, fers en attente |
+| Villas (Hydra, El Biar) | villas blanches néo-mauresques à tuiles et arcades, villas modernes cubiques | 40 % de villas cubiques à grandes baies et toit-terrasse, 30 % à arcades |
+
+![Centre, avant / après](img/facades_avant_apres_centre.jpg)
+![Bab Ezzouar, avant / après](img/facades_avant_apres_babezzouar.jpg)
+![Baraki, avant / après](img/facades_avant_apres_baraki.jpg)
+
 ## Repères
 
 | Repère | Base | Ce qui est modélisé |
