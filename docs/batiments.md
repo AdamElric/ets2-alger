@@ -40,6 +40,22 @@ Zone pilote : **90 568 bâtiments**.
 - 56 972 bâtiments ont une rue nommée à moins de 60 m, avec l'azimut de leur façade sur rue.
 - Les périmètres Casbah et centre colonial sont approximatifs, à affiner dans QGIS.
 
+### Hauteurs réelles (`scripts/14_open_buildings_heights.py`)
+
+Les hauteurs viennent de **Google Open Buildings 2.5D Temporal** (2023), le jeu de données
+d'Earth Engine, téléchargé directement depuis sa copie publique (4 tuiles, 42 Mo, aucun compte
+Google Cloud nécessaire). Pour chaque emprise OSM, on prend la médiane des pixels vus comme bâtis.
+
+Ordre de priorité : hauteur ou étages renseignés dans OSM (4 754 bâtiments), puis Open Buildings
+(**36 266**), puis l'estimation par type (49 548, surtout des petits bâtiments : sous 100 m²,
+la résolution de ~4 m mélange leur hauteur avec celle des voisins).
+
+Contrôle sur les 3 891 bâtiments de plus de 100 m² dont OSM connaît la hauteur : écart médian
+**3,8 m** (environ un étage), bon accord de 10 à 35 m ; les tours de plus de 35 m sont un peu
+sous-estimées (39 m contre 48 m) et les bâtiments bas un peu surestimés (10 m contre 6,4 m).
+
+![Avant / après](img/rendu_hauteurs_avant_apres.jpg)
+
 ## 2. Photos de rue (`scripts/06_street_photos.py`)
 
 | Source | Contenu | Licence | Usage |

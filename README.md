@@ -47,6 +47,7 @@ Bâtiments :
 
 ```bash
 python scripts/05_build_buildings.py    # emprises typées -> data/processed/buildings_game.*
+python scripts/14_open_buildings_heights.py  # hauteurs réelles Google Open Buildings 2.5D (avant 09)
 python scripts/06_street_photos.py      # photos libres -> data/processed/photos.geojson
 python scripts/07_massing_models.py     # maquette 3D .glb -> data/processed/massing/
 python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
