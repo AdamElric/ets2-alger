@@ -48,6 +48,9 @@ Sidi Moussa), utilisé par les scripts 03, 05 et 15 via `zone_polygon`. Résulta
 2 403 km, 68 335 tronçons ETS2 (script 03) ; 6 941 tronçons entre carrefours, 3 560 carrefours
 (script 15) ; 480 052 bâtiments (script 05), dont 202 917 avec hauteur Open Buildings et
 15 344 avec étages OSM (script 14). L'ancienne zone pilote reste dans `zone_pilote_bbox`.
+Façades (script 09) sur toute la wilaya : 480 047 bâtiments, 345 millions de triangles, 10 771
+dalles de 250 m, 24 Go (non versionnés) ; LOD1 11,7 millions et LOD2 5,8 millions de triangles
+(script 13). Calcul : environ 35 min sur 4 cœurs.
 
 ### Échelle
 
