@@ -87,3 +87,20 @@ Consultation à l'œil seulement, comme convenu avec Adam : rien n'est copié ni
 - **Place Audin et place du 1er Mai** : carrefours à 6 branches ou plus, marqués « à faire à la
   main ». Le rond-point de la place du Pérou n'était pas reconnu (voies au travers de la place) :
   corrigé par la détection par nom.
+
+## Corrections d'après la vue satellite (`config/junction_overrides.json`)
+
+Vérification à l'œil sur la vue satellite de Google Maps, sans rien copier. Les corrections sont
+dans un fichier que le script 15 relit à chaque passage (rayon autour d'un point) :
+
+| Lieu | Vu sur le satellite | Correction |
+|---|---|---|
+| Place du 1er Mai | grand rond-point à jardin central, trémie et bretelle au-dessus | 4 carrefours fusionnés en un rond-point |
+| Place Addis-Abeba | rond-point d'environ 40 m au-dessus du tunnel de l'avenue de l'Indépendance | fusionné en un rond-point |
+| Square Port-Saïd | rues qui font le tour du square, pas un rond-point | rond-point retiré |
+| Rampe Tafourah, front de mer | N1/N11 à chaussées séparées, bretelles d'entrée et de sortie | à faire à la main |
+| Rond-point Frantz-Fanon / Taleb | vrai rond-point d'environ 35 m | déjà juste |
+| Place de Mauritanie (Amirouche / El Moutanabi) | grand carrefour avec trémie | gardé en rond-point, à revoir en jeu |
+
+Pour ajouter une correction : une ligne de plus dans ce fichier (nom, lat, lon, rayon_m,
+action `rond_point`, `pas_rond_point` ou `manuel`), puis relancer le script 15.

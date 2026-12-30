@@ -65,6 +65,7 @@ def main():
     ap.add_argument("--dem", default="data/raw/dem/alger_dem_glo30.tif")
     ap.add_argument("--config", default="config/road_network.json")
     ap.add_argument("--out", default="data/processed")
+    ap.add_argument("--overrides", default="config/junction_overrides.json")
     a = ap.parse_args()
     cfg = rn.load_config(a.config)
     out = pathlib.Path(a.out)
@@ -111,6 +112,25 @@ def main():
         members = [n for n, p in node_pts.items() if ring.contains(p)]
         if sum(1 for n in members if G.degree(n) >= 3) >= 2:
             ra_groups.append((members, poly))
+
+    # 2 bis. Corrections manuelles (vérifiées sur la vue satellite).
+    overrides = []
+    if pathlib.Path(a.overrides).exists():
+        to_utm = gpd.GeoSeries.from_xy([o["lon"] for o in json.load(open(a.overrides, encoding="utf-8"))["corrections"]],
+                                       [o["lat"] for o in json.load(open(a.overrides, encoding="utf-8"))["corrections"]],
+                                       crs="EPSG:4326").to_crs(UTM)
+        for o, p in zip(json.load(open(a.overrides, encoding="utf-8"))["corrections"], to_utm):
+            overrides.append({**o, "pt": p})
+    for o in overrides:
+        if o["action"] == "pas_rond_point":
+            ra_groups = [(m, poly) for m, poly in ra_groups if poly.centroid.distance(o["pt"]) > o["rayon_m"]]
+        elif o["action"] == "rond_point":
+            core = [n for n, p in node_pts.items() if G.degree(n) >= 3 and p.distance(o["pt"]) <= o["rayon_m"]]
+            ext = {m for n in core for m in G.neighbors(n) if node_pts[m].distance(o["pt"]) <= o["rayon_m"]}
+            members = list(set(core) | ext)
+            if members:
+                ra_groups = [(m, poly) for m, poly in ra_groups if poly.centroid.distance(o["pt"]) > o["rayon_m"]]
+                ra_groups.append((members, o["pt"].buffer(o["rayon_m"])))
 
     # 3. Regroupement des nœuds de carrefour proches.
     J = [n for n in G.nodes if G.degree(n) >= 3]
@@ -240,6 +260,9 @@ def main():
             j["type"] = "croix"
         else:
             j["type"] = "etoile_5"
+        for o in overrides:
+            if o["action"] == "manuel" and Point(j["c"]).distance(o["pt"]) <= o["rayon_m"]:
+                j["type"] = "manuel"
 
     # 6. Coordonnées jeu + altitude.
     origin = gpd.GeoSeries([Point(cfg["origin_lonlat"])], crs="EPSG:4326").to_crs(UTM)[0]
