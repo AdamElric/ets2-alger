@@ -1,0 +1,318 @@
+{
+ "alg_pin0_lod0": {
+  "jeton": "alg_pin0",
+  "espece": "pin_alep",
+  "variante": 0,
+  "lod": 0,
+  "hauteur_nominale_m": 10.5,
+  "triangles": 660,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_pin0_lod1": {
+  "jeton": "alg_pin0",
+  "espece": "pin_alep",
+  "variante": 0,
+  "lod": 1,
+  "hauteur_nominale_m": 10.5,
+  "triangles": 216,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_pin1_lod0": {
+  "jeton": "alg_pin1",
+  "espece": "pin_alep",
+  "variante": 1,
+  "lod": 0,
+  "hauteur_nominale_m": 13.5,
+  "triangles": 660,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_pin1_lod1": {
+  "jeton": "alg_pin1",
+  "espece": "pin_alep",
+  "variante": 1,
+  "lod": 1,
+  "hauteur_nominale_m": 13.5,
+  "triangles": 216,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_pin2_lod0": {
+  "jeton": "alg_pin2",
+  "espece": "pin_alep",
+  "variante": 2,
+  "lod": 0,
+  "hauteur_nominale_m": 16.5,
+  "triangles": 660,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_pin2_lod1": {
+  "jeton": "alg_pin2",
+  "espece": "pin_alep",
+  "variante": 2,
+  "lod": 1,
+  "hauteur_nominale_m": 16.5,
+  "triangles": 216,
+  "textures": [
+   "ecorce_pin",
+   "feuillage_pin"
+  ]
+ },
+ "alg_euc0_lod0": {
+  "jeton": "alg_euc0",
+  "espece": "eucalyptus",
+  "variante": 0,
+  "lod": 0,
+  "hauteur_nominale_m": 16.67,
+  "triangles": 336,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_euc0_lod1": {
+  "jeton": "alg_euc0",
+  "espece": "eucalyptus",
+  "variante": 0,
+  "lod": 1,
+  "hauteur_nominale_m": 16.67,
+  "triangles": 156,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_euc1_lod0": {
+  "jeton": "alg_euc1",
+  "espece": "eucalyptus",
+  "variante": 1,
+  "lod": 0,
+  "hauteur_nominale_m": 22.0,
+  "triangles": 336,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_euc1_lod1": {
+  "jeton": "alg_euc1",
+  "espece": "eucalyptus",
+  "variante": 1,
+  "lod": 1,
+  "hauteur_nominale_m": 22.0,
+  "triangles": 156,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_euc2_lod0": {
+  "jeton": "alg_euc2",
+  "espece": "eucalyptus",
+  "variante": 2,
+  "lod": 0,
+  "hauteur_nominale_m": 27.33,
+  "triangles": 336,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_euc2_lod1": {
+  "jeton": "alg_euc2",
+  "espece": "eucalyptus",
+  "variante": 2,
+  "lod": 1,
+  "hauteur_nominale_m": 27.33,
+  "triangles": 156,
+  "textures": [
+   "ecorce_eucalyptus",
+   "feuillage_eucalyptus"
+  ]
+ },
+ "alg_was0_lod0": {
+  "jeton": "alg_was0",
+  "espece": "washingtonia",
+  "variante": 0,
+  "lod": 0,
+  "hauteur_nominale_m": 14.5,
+  "triangles": 432,
+  "textures": [
+   "stipe_washingtonia",
+   "palme_washingtonia",
+   "palme_seche"
+  ]
+ },
+ "alg_was0_lod1": {
+  "jeton": "alg_was0",
+  "espece": "washingtonia",
+  "variante": 0,
+  "lod": 1,
+  "hauteur_nominale_m": 14.5,
+  "triangles": 220,
+  "textures": [
+   "stipe_washingtonia",
+   "palme_washingtonia",
+   "palme_seche"
+  ]
+ },
+ "alg_was1_lod0": {
+  "jeton": "alg_was1",
+  "espece": "washingtonia",
+  "variante": 1,
+  "lod": 0,
+  "hauteur_nominale_m": 19.5,
+  "triangles": 432,
+  "textures": [
+   "stipe_washingtonia",
+   "palme_washingtonia",
+   "palme_seche"
+  ]
+ },
+ "alg_was1_lod1": {
+  "jeton": "alg_was1",
+  "espece": "washingtonia",
+  "variante": 1,
+  "lod": 1,
+  "hauteur_nominale_m": 19.5,
+  "triangles": 220,
+  "textures": [
+   "stipe_washingtonia",
+   "palme_washingtonia",
+   "palme_seche"
+  ]
+ },
+ "alg_phx0_lod0": {
+  "jeton": "alg_phx0",
+  "espece": "phoenix",
+  "variante": 0,
+  "lod": 0,
+  "hauteur_nominale_m": 9.5,
+  "triangles": 964,
+  "textures": [
+   "stipe_phoenix",
+   "palme_phoenix"
+  ]
+ },
+ "alg_phx0_lod1": {
+  "jeton": "alg_phx0",
+  "espece": "phoenix",
+  "variante": 0,
+  "lod": 1,
+  "hauteur_nominale_m": 9.5,
+  "triangles": 316,
+  "textures": [
+   "stipe_phoenix",
+   "palme_phoenix"
+  ]
+ },
+ "alg_phx1_lod0": {
+  "jeton": "alg_phx1",
+  "espece": "phoenix",
+  "variante": 1,
+  "lod": 0,
+  "hauteur_nominale_m": 12.5,
+  "triangles": 964,
+  "textures": [
+   "stipe_phoenix",
+   "palme_phoenix"
+  ]
+ },
+ "alg_phx1_lod1": {
+  "jeton": "alg_phx1",
+  "espece": "phoenix",
+  "variante": 1,
+  "lod": 1,
+  "hauteur_nominale_m": 12.5,
+  "triangles": 316,
+  "textures": [
+   "stipe_phoenix",
+   "palme_phoenix"
+  ]
+ },
+ "alg_fic0_lod0": {
+  "jeton": "alg_fic0",
+  "espece": "ficus",
+  "variante": 0,
+  "lod": 0,
+  "hauteur_nominale_m": 8.5,
+  "triangles": 520,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ },
+ "alg_fic0_lod1": {
+  "jeton": "alg_fic0",
+  "espece": "ficus",
+  "variante": 0,
+  "lod": 1,
+  "hauteur_nominale_m": 8.5,
+  "triangles": 200,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ },
+ "alg_fic1_lod0": {
+  "jeton": "alg_fic1",
+  "espece": "ficus",
+  "variante": 1,
+  "lod": 0,
+  "hauteur_nominale_m": 11.5,
+  "triangles": 520,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ },
+ "alg_fic1_lod1": {
+  "jeton": "alg_fic1",
+  "espece": "ficus",
+  "variante": 1,
+  "lod": 1,
+  "hauteur_nominale_m": 11.5,
+  "triangles": 200,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ },
+ "alg_fic2_lod0": {
+  "jeton": "alg_fic2",
+  "espece": "ficus",
+  "variante": 2,
+  "lod": 0,
+  "hauteur_nominale_m": 14.5,
+  "triangles": 520,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ },
+ "alg_fic2_lod1": {
+  "jeton": "alg_fic2",
+  "espece": "ficus",
+  "variante": 2,
+  "lod": 1,
+  "hauteur_nominale_m": 14.5,
+  "triangles": 200,
+  "textures": [
+   "ecorce_ficus",
+   "feuillage_ficus"
+  ]
+ }
+}

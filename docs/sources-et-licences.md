@@ -10,6 +10,8 @@ chaque source dans le mod (fichier `credits.txt` du mod final) et ici.
 | **OpenStreetMap** (via Overture Maps) | routes avec classe, nom, vitesses, revêtement, ponts/tunnels ; voies ferrées ; bâtiments ; occupation du sol ; eau | ODbL 1.0 : attribution + partage à l'identique des bases dérivées | GeoParquet public sur S3 (`overturemaps-us-west-2`), release `2026-12-16.0`, script `01` |
 | **Overture Maps** (places, base) | points d'intérêt (28 000 à Alger), couverture du sol | CDLA Permissive 2.0 / ODbL selon le thème | idem |
 | **Google Open Buildings 2.5D Temporal V1** (jeu de données Earth Engine) | hauteur des bâtiments en 2023, raster 0,5 m (résolution effective ~4 m) | CC-BY 4.0 ou ODbL au choix ; citer Sirko et al. 2023 (arXiv:2310.11622) | copie publique sur Google Cloud Storage `open-buildings-temporal-data` (cellule S2 `128fc`), sans compte, script `14` |
+| **ESA WorldCover 2021 v200** | occupation du sol à 10 m (arbres, arbustes, herbe, cultures, bâti, sol nu, eau) pour la nature | CC BY 4.0 : « © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium » | S3 public `esa-worldcover`, script `15` |
+| **Sentinel-2 L2A** (Copernicus) | NDVI d'été et de printemps 2025 à 10 m : arbres d'alignement, gazon ou herbe sèche, densité de végétation | libre et gratuite, mention « contient des données Copernicus Sentinel modifiées (2025) » | S3 public `sentinel-cogs` (AWS Open Data), script `15` |
 | **Copernicus DEM GLO-30** | relief à 30 m (-5 à 488 m sur la wilaya) | gratuite, mention obligatoire | S3 public `copernicus-dem-30m`, script `02` |
 
 Volumes extraits sur la wilaya d'Alger (bbox 2.80,36.60 – 3.35,36.82) :
@@ -32,7 +34,6 @@ Volumes extraits sur la wilaya d'Alger (bbox 2.80,36.60 – 3.35,36.82) :
 | OSM brut (Overpass ou Geofabrik) | balises fines absentes d'Overture : `lanes`, `turn:lanes`, feux, ronds-points, panneaux | ODbL | hôtes bloqués dans l'environnement de Claude ; marche depuis un PC normal |
 | Mapillary / Panoramax | photos de rue pour les façades, la signalisation, le mobilier urbain | CC BY-SA 4.0 / ouverte | référence visuelle et textures avec attribution |
 | Wikimedia Commons | photos des monuments (Maqam Echahid, Grande Poste, Notre-Dame d'Afrique, Jamaa el Djazaïr) | CC BY / CC BY-SA selon l'image | pour modéliser les points de repère |
-| Sentinel-2 (Copernicus) | imagerie 10 m, couleurs du sol et de la végétation | gratuite, attribution | pour le terrain, pas pour le détail urbain |
 | Esri World Imagery, Bing | imagerie haute résolution | **pas de redistribution** | référence visuelle uniquement, à vérifier au cas par cas |
 
 ## Exclues comme données

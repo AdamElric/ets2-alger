@@ -20,7 +20,8 @@
 - [ ] Ajouter Mapillary (clé d'API gratuite) pour couvrir les rues sans photo
 - [ ] Bâtiments : gabarits par quartier (Casbah, centre haussmannien, cités, villas) depuis les
       emprises OSM ; hauteurs depuis `num_floors`
-- [ ] Terrain et végétation depuis l'occupation du sol
+- [x] Terrain et végétation depuis l'occupation du sol, arbres par espèce, côte et mer ([nature.md](nature.md))
+- [ ] Nature : choisir les matériaux et végétations du jeu par classe dans l'éditeur, tester la charge des arbres (385 000 par défaut)
 - [x] Façades procédurales par type pour toute la zone pilote ([facades.md](facades.md))
 - [x] Repères modélisés : Grande Poste, Ketchaoua, Maqam Echahid, Notre-Dame d'Afrique, Djamaa el Djazaïr
 - [x] Textures procédurales et LOD1/LOD2 ([export-ets2.md](export-ets2.md))
