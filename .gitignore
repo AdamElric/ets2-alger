@@ -3,3 +3,6 @@ __pycache__/
 tools/**/bin/
 tools/**/obj/
 *.scs
+data/processed/*.gpkg.big
+data/processed/massing/
+data/processed/buildings_game.json

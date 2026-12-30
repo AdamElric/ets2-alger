@@ -44,8 +44,7 @@ Résultat du pilote : 1 431 routes, 473 km réels, 15 272 tronçons ETS2.
 ### Échelle
 
 ETS2 d'origine est à 1:19 hors des villes et 1:3 dans les villes (valeurs `NormalScale` et
-`CityScale` du format de carte). Le pilote est à **1:1** (`"scale": 1.0`) : chaque rue est à sa
-vraie place, ce qui sert de base fiable. Passer à une échelle réduite revient à changer `scale`
+`CityScale` du format de carte). Choix d'Adam (30/12/2026) : **1:1** (`"scale": 1.0`), chaque rue à sa vraie place. Passer à une échelle réduite revient à changer `scale`
 (ex. `0.333` pour 1:3) ; le générateur règle alors l'écoulement du temps en conséquence.
 
 ## 4. Génération de la carte (`tools/AlgerMapGen`)

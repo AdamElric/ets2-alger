@@ -1,6 +1,6 @@
 # ets2-alger
 
-Mod **Euro Truck Simulator 2** : une carte réaliste d'**Alger**, construite à partir de données
+Mod **Euro Truck Simulator 2** : une carte réaliste d'**Alger** à l'**échelle 1:1**, construite à partir de données
 géographiques libres (OpenStreetMap via Overture Maps, relief Copernicus 30 m), puis finalisée
 dans l'éditeur de cartes officiel du jeu.
 
@@ -13,6 +13,8 @@ dans l'éditeur de cartes officiel du jeu.
 | Extraction des données d'Alger (routes, bâtiments, lieux, sol, eau, relief) | fait, script `01` et `02` |
 | Réseau routier pilote (centre d'Alger, 473 km de routes, autoroute à tertiaire) | fait, script `03` |
 | Génération automatique d'une carte `.mbd` (routes seules) avec TruckLib | fait, `tools/AlgerMapGen` |
+| Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
+| Photos de rue libres rattachées aux bâtiments (Commons, Panoramax) | en cours, script `06` |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
@@ -35,7 +37,15 @@ dotnet run --project tools/AlgerMapGen -- data/processed/roads_game.json \
 ```
 
 Puis lancer l'éditeur (`eurotrucks2.exe -force_mods -64bit` puis `edit alger` dans la console),
-et faire **Map > Recompute map**. Voir [docs/pipeline.md](docs/pipeline.md).
+et faire **Map > Recompute map**.
+
+Bâtiments :
+
+```bash
+python scripts/05_build_buildings.py    # emprises typées -> data/processed/buildings_game.*
+python scripts/06_street_photos.py      # photos libres -> data/processed/photos.geojson
+python scripts/07_massing_models.py     # maquette 3D .glb -> data/processed/massing/
+``` Voir [docs/pipeline.md](docs/pipeline.md).
 
 ## Organisation du dépôt
 

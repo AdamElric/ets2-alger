@@ -6,3 +6,5 @@ rasterio
 scipy
 numpy
 matplotlib
+trimesh
+mapbox_earcut

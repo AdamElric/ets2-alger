@@ -15,6 +15,8 @@
 - [ ] Un dépôt de départ (port d'Alger) et un trajet jouable
 
 ## Phase 2 : la ville
+- [x] Emprises typées, hauteurs estimées, maquette blanche 3D ([batiments.md](batiments.md))
+- [ ] Catalogue de photos de rue libres par rue et par bâtiment
 - [ ] Bâtiments : gabarits par quartier (Casbah, centre haussmannien, cités, villas) depuis les
       emprises OSM ; hauteurs depuis `num_floors`
 - [ ] Terrain et végétation depuis l'occupation du sol
@@ -23,5 +25,6 @@
 
 ## Phase 3 : extension
 - [ ] Autoroute Est-Ouest, aéroport Houari Boumediene, Rouïba, Blida
-- [ ] Choix de l'échelle définitive et raccord éventuel avec la carte du jeu ou *Africa Map*
+- [x] Échelle : 1:1 (choix d'Adam)
+- [ ] Raccord éventuel avec la carte du jeu ou *Africa Map*
 - [ ] Publication (Steam Workshop / forums) avec crédits ODbL
