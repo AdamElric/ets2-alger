@@ -26,6 +26,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--network", default="data/processed/network_game.json")
 ap.add_argument("--out", default="data/processed/panneaux")
 ap.add_argument("--fonts", default="assets/fonts")
+ap.add_argument("--communes", default="config/communes_alger.geojson")
 ap.add_argument("--espacement", type=float, default=1500, help="distance mini entre carrefours fléchés (m)")
 args = ap.parse_args()
 
@@ -35,8 +36,12 @@ out = pathlib.Path(args.out)
 (out / "glb").mkdir(parents=True, exist_ok=True)
 AR = ImageFont.truetype(f"{args.fonts}/NotoNaskhArabic.ttf", 230)
 FR = ImageFont.truetype(f"{args.fonts}/NotoSans.ttf", 170)
+AR_P = ImageFont.truetype(f"{args.fonts}/NotoNaskhArabic.ttf", 150)
+FR_P = ImageFont.truetype(f"{args.fonts}/NotoSans.ttf", 115)
 try:
     AR.set_variation_by_name("Bold")
+    AR_P.set_variation_by_name("Bold")
+    FR_P.set_variation_by_name("Bold")
     FR.set_variation_by_name("Bold")
 except Exception:
     pass
@@ -48,7 +53,7 @@ def court(tok):
     return {"alger": "algr", "rouiba": "ruib", "oued_smar": "osmr", "zeralda": "zrld"}.get(tok, tok[:4])
 
 
-def dessin(path, ar, fr, fond, texte, fleche=None, w=2048, h=1024):
+def dessin(path, ar, fr, fond, texte, fleche=None, w=2048, h=1024, barre=False):
     im = Image.new("RGB", (w, h), fond)
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([18, 18, w - 18, h - 18], radius=40, outline=texte, width=16)
@@ -70,20 +75,31 @@ def dessin(path, ar, fr, fond, texte, fleche=None, w=2048, h=1024):
         else:
             x1 = w - 60 - side
     cx = (x0 + x1) / 2
-    d.text((cx, h * 0.32), ar, font=AR, fill=texte, anchor="mm", direction="rtl", language="ar")
-    d.text((cx, h * 0.72), fr, font=FR, fill=texte, anchor="mm")
+    fa = AR if d.textlength(ar, font=AR, direction="rtl", language="ar") < (x1 - x0) else AR_P
+    ff = FR if d.textlength(fr, font=FR) < (x1 - x0) else FR_P
+    d.text((cx, h * 0.32), ar, font=fa, fill=texte, anchor="mm", direction="rtl", language="ar")
+    d.text((cx, h * 0.72), fr, font=ff, fill=texte, anchor="mm")
+    if barre:  # sortie de commune : barre rouge en diagonale
+        d.line([(80, h - 80), (w - 80, 80)], fill=(200, 30, 30), width=70)
     im.save(path)
 
 
-def modele(tok, mat, largeur, hauteur, bas):
-    """Tableau (face vers -Z, c'est-à-dire le nord à rotation nulle) sur deux poteaux."""
+def modele(tok, mat, largeur, hauteur, bas, mat_dos=None):
+    """Tableau (face vers -Z, c'est-à-dire le nord à rotation nulle) sur deux poteaux.
+    mat_dos : texture du dos (panneau de sortie de commune au revers de l'entrée)."""
     meshes = []
+    if mat_dos:
+        vb = np.array([[largeur / 2, bas, 0.02], [-largeur / 2, bas, 0.02], [-largeur / 2, bas + hauteur, 0.02], [largeur / 2, bas + hauteur, 0.02]])
+        back = trimesh.Trimesh(vb, [[0, 2, 1], [0, 3, 2]], process=False)
+        back.visual = trimesh.visual.TextureVisuals(uv=np.array([[1, 0], [0, 0], [0, 1], [1, 1]]),
+                                                    material=PBRMaterial(name=mat_dos, baseColorFactor=[255, 255, 255, 255]))
+        meshes.append(back)
     v = np.array([[-largeur / 2, bas, -0.02], [largeur / 2, bas, -0.02], [largeur / 2, bas + hauteur, -0.02], [-largeur / 2, bas + hauteur, -0.02]])
     face = trimesh.Trimesh(v, [[0, 2, 1], [0, 3, 2]], process=False)
     face.visual = trimesh.visual.TextureVisuals(uv=np.array([[1, 0], [0, 0], [0, 1], [1, 1]]),
                                                 material=PBRMaterial(name=mat, baseColorFactor=[255, 255, 255, 255]))
     meshes.append(face)
-    dos = trimesh.creation.box([largeur, hauteur, 0.03])
+    dos = trimesh.creation.box([largeur, hauteur, 0.03 if not mat_dos else 0.02])
     dos.apply_translation([0, bas + hauteur / 2, 0.0])
     poteaux = [trimesh.creation.cylinder(radius=0.05, height=bas + hauteur, sections=8) for _ in range(2)]
     for k, p in enumerate(poteaux):
@@ -114,8 +130,31 @@ def panneau(tok, ar, fr, fond, texte, fleche, largeur, hauteur, bas):
     modeles[tok] = {"ar": ar, "fr": fr}
 
 
+# plaques de commune : entrée (bleue) au recto, sortie (barrée en rouge) au verso
+import geopandas as gpd
+import shapely
+from shapely.geometry import Point as _Pt
+NOMS = {"Algiers": "Alger-Centre", "Mâalma": "Mahelma", "Herraoua": "H'raoua", "Oued Koreiche": "Oued Koriche"}
+com = gpd.read_file(args.communes)
+com = com[~com.commune.isin(["Diar El Afia"])]  # cité de Bourouba, pas une commune
+_m = net["meta"]
+_o = gpd.GeoSeries([_Pt(_m["origin_lonlat"])], crs=4326).to_crs(_m["crs"]).iloc[0]
+com = com.to_crs(_m["crs"])
+com_plan = [shapely.affinity.affine_transform(g, [1, 0, 0, 1, -_o.x, -_o.y]) for g in com.geometry]
+com_tok = []
+for i, (fr, ar) in enumerate(zip(com.commune, com.nom_ar)):
+    fr = NOMS.get(fr, fr)
+    tok = f"dzc_{i:02d}"
+    if tok not in modeles:
+        me, mx = f"pan_{tok}e", f"pan_{tok}x"
+        dessin(out / "textures" / f"{me}.png", ar, fr, BLEU, BLANC)
+        dessin(out / "textures" / f"{mx}.png", ar, fr, BLEU, BLANC, barre=True)
+        tex_index[me] = {"file": f"{me}.png", "mode": "quad"}
+        tex_index[mx] = {"file": f"{mx}.png", "mode": "quad"}
+        modele(tok, me, 2.4, 1.2, 1.6, mat_dos=mx)
+        modeles[tok] = {"ar": ar, "fr": fr}
+    com_tok.append(tok)
 for t, v in villes.items():
-    panneau(f"dze_{court(t)}", "بلدية " + v["nom_ar"], v["nom"], BLEU, BLANC, None, 2.4, 1.2, 1.6)
     for coul, (fond, texte) in (("b", (BLEU, BLANC)), ("w", (BLANC, NOIR))):
         for a in "lrs":
             panneau(f"dzd_{court(t)}_{coul}{a}", v["nom_ar"], v["nom"], fond, texte, a, 2.6, 1.3, 1.8)
@@ -141,28 +180,35 @@ def poser(model, p_plan, y, cap_face):
     poses.append({"model": model, "position": [round(p_plan[0], 2), round(y, 2), round(-p_plan[1], 2)], "cap": round(cap_face, 1)})
 
 
-# entrées de ville : là où une route principale entre dans le rectangle de la ville
-GRANDES = {"motorway", "trunk", "primary", "secondary"}
-for t, v in villes.items():
-    cx, cz = v["position_xz"]
-    hw, hh = v["largeur_m"] / 2, v["hauteur_m"] / 2
+# plaques de commune : là où une route du réseau passe d'une commune à une autre
+ctree = shapely.STRtree(com_plan)
 
-    def dedans(p):
-        return abs(p[0] - cx) < hw and abs(-p[1] - cz) < hh
 
-    for e in edges:
-        if e["class"] not in GRANDES - {"motorway"}:
+def commune_de(p):
+    h = ctree.query(_Pt(p), predicate="within")
+    return int(h[0]) if len(h) else -1
+
+
+n_lim = 0
+for e in edges:
+    if e["class"] == "motorway" or e.get("acces_site"):
+        continue
+    P = e["points"]
+    cs = [commune_de(plan(p)) for p in P]
+    for k in range(len(P) - 1):
+        a_, b_ = cs[k], cs[k + 1]
+        if a_ == b_ or a_ < 0 or b_ < 0:
             continue
-        P = e["points"]
-        for sens in (1, -1):
-            Q = P if sens == 1 else P[::-1]
-            for a, b in zip(Q[:-1], Q[1:]):
-                pa, pb = plan(a), plan(b)
-                if not dedans(pa) and dedans(pb):
-                    d = (pb - pa) / (np.linalg.norm(pb - pa) + 1e-9)
-                    droite = np.array([d[1], -d[0]])
-                    poser(f"dze_{court(t)}", pb + droite * 5.5, b[1], cap(-d))
-                    break
+        pa, pb = plan(P[k]), plan(P[k + 1])
+        d = (pb - pa) / (np.linalg.norm(pb - pa) + 1e-9)
+        droite = np.array([d[1], -d[0]])
+        m_ = (pa + pb) / 2
+        # sens a -> b : entrée de b à droite, face au conducteur ; son dos (sortie de b) sert au sens inverse
+        poser(com_tok[b_], m_ + droite * 5.5, (P[k][1] + P[k + 1][1]) / 2, cap(-d))
+        # sens b -> a : entrée de a, de l'autre côté
+        poser(com_tok[a_], m_ - droite * 5.5, (P[k][1] + P[k + 1][1]) / 2, cap(d))
+        n_lim += 1
+print(f"{n_lim} passages de limite de commune")
 
 # flèches vers les villes aux grands carrefours
 G = nx.Graph()

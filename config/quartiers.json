@@ -1,63 +1,335 @@
 {
   "_doc": "Profils de façades par commune, d'après des photos de rues regardées sur Google Images (30/12/2026), à l'œil, rien copié. Chaque profil remplace des paramètres des styles de scripts/09_facades.py. Code couleur d'Alger la Blanche : murs blancs, volets bleus dans la ville historique.",
   "communes": {
-    "Algiers": "alger_blanche", "Sidi M'Hamed": "alger_blanche", "Casbah": "alger_blanche",
-    "Bab El Oued": "bab_el_oued", "Bologhine": "bab_el_oued", "Raïs Hamidou": "bab_el_oued", "Oued Koreiche": "bab_el_oued",
-    "Belouizdad": "belouizdad", "Hussein Dey": "belouizdad", "El Madania": "alger_blanche",
-    "El Mouradia": "hauts_alger", "Hydra": "hauts_alger", "El Biar": "hauts_alger", "Ben Aknoun": "hauts_alger", "Bouzaréah": "hauts_alger",
-    "Kouba": "cites_70", "Bachdjarah": "cites_70", "Bourouba": "cites_70", "El Magharia": "cites_70", "Diar El Afia": "cites_70",
-    "Gué de Constantine": "cites_70", "Bab Ezzouar": "cites_70", "Mohammadia": "cites_70", "Bir Mourad Raïs": "cites_70",
-    "Birkhadem": "cites_70", "Oued Smar": "cites_70", "El Harrach": "el_harrach",
-    "Dar El Beïda": "pavillons_sable", "Draria": "pavillons_sable", "Baba Hassen": "pavillons_sable", "El Achour": "pavillons_sable",
-    "Dély Brahim": "ouest", "Chéraga": "ouest", "Ouled Fayet": "ouest", "Staoueli": "ouest", "Zéralda": "ouest",
-    "Aïn Benian": "ouest", "Beni Messous": "ouest", "Hammamet": "ouest", "Souidania": "ouest", "Rahmania": "ouest", "Mâalma": "ouest",
+    "Algiers": "alger_blanche",
+    "Sidi M'Hamed": "alger_blanche",
+    "Casbah": "alger_blanche",
+    "Bab El Oued": "bab_el_oued",
+    "Bologhine": "bab_el_oued",
+    "Raïs Hamidou": "bab_el_oued",
+    "Oued Koreiche": "bab_el_oued",
+    "Belouizdad": "belouizdad",
+    "Hussein Dey": "belouizdad",
+    "El Madania": "alger_blanche",
+    "El Mouradia": "hauts_alger",
+    "Hydra": "hauts_alger",
+    "El Biar": "hauts_alger",
+    "Ben Aknoun": "hauts_alger",
+    "Bouzaréah": "hauts_alger",
+    "Kouba": "cites_70",
+    "Bachdjarah": "cites_70",
+    "Bourouba": "cites_70",
+    "El Magharia": "cites_70",
+    "Diar El Afia": "cites_70",
+    "Gué de Constantine": "cites_70",
+    "Bab Ezzouar": "cites_70",
+    "Mohammadia": "cites_70",
+    "Bir Mourad Raïs": "cites_70",
+    "Birkhadem": "cites_70",
+    "Oued Smar": "cites_70",
+    "El Harrach": "el_harrach",
+    "Dar El Beïda": "pavillons_sable",
+    "Draria": "pavillons_sable",
+    "Baba Hassen": "pavillons_sable",
+    "El Achour": "pavillons_sable",
+    "Dély Brahim": "ouest",
+    "Chéraga": "ouest",
+    "Ouled Fayet": "ouest",
+    "Staoueli": "ouest",
+    "Zéralda": "ouest",
+    "Aïn Benian": "ouest",
+    "Beni Messous": "ouest",
+    "Hammamet": "ouest",
+    "Souidania": "ouest",
+    "Rahmania": "ouest",
+    "Mâalma": "ouest",
     "Bordj El Kiffan": "bordj_el_kiffan",
-    "Bordj El Bahri": "est_littoral", "El Marsa": "est_littoral", "Aïn Taya": "est_littoral", "Herraoua": "est_littoral",
-    "Rouiba": "plaine_est", "Reghaïa": "plaine_est",
-    "Baraki": "plaine_sud", "Eucalyptus": "plaine_sud", "Sidi Moussa": "plaine_sud", "Ouled Chebel": "plaine_sud",
-    "Tessala El Merdja": "plaine_sud", "Sidi Abbad": "plaine_sud", "Saoula": "plaine_sud", "Khraïssia": "plaine_sud", "Douera": "plaine_sud"
+    "Bordj El Bahri": "est_littoral",
+    "El Marsa": "est_littoral",
+    "Aïn Taya": "est_littoral",
+    "Herraoua": "est_littoral",
+    "Rouiba": "plaine_est",
+    "Reghaïa": "plaine_est",
+    "Baraki": "plaine_sud",
+    "Eucalyptus": "plaine_sud",
+    "Sidi Moussa": "plaine_sud",
+    "Ouled Chebel": "plaine_sud",
+    "Tessala El Merdja": "plaine_sud",
+    "Saoula": "plaine_sud",
+    "Khraïssia": "plaine_sud",
+    "Douera": "plaine_sud",
+    "Birtouta": "plaine_sud"
   },
   "profils": {
-    "alger_blanche": {"_vu": "centre et Casbah : blanc et bleu presque partout, balcons en fer forgé",
-      "immeuble": {"walls": ["mur_blanc"], "shutters": ["volet_bleu"]},
-      "maison": {"walls": ["mur_blanc", "mur_blanc", "mur_creme"], "shutters": ["volet_bleu"], "raw_brick": 0.0}},
-    "bab_el_oued": {"_vu": "immeubles coloniaux de 5-6 étages, blancs un peu patinés, linge aux balcons, boutiques partout",
-      "centre_colonial": {"walls": ["mur_blanc", "mur_blanc", "mur_blanc", "mur_creme"], "shops": 0.9},
-      "immeuble": {"walls": ["mur_blanc", "mur_blanc", "mur_creme"], "shutters": ["volet_bleu"], "balcony": 0.5, "shops": 0.7}},
-    "belouizdad": {"_vu": "arcades au rez-de-chaussée, immeubles néo-mauresques à faïence, crème et blanc",
-      "centre_colonial": {"arcade": 0.6, "walls": ["mur_blanc", "mur_blanc", "mur_creme"]},
-      "immeuble": {"walls": ["mur_blanc", "mur_creme"], "shutters": ["volet_bleu"], "shops": 0.7},
-      "maison": {"roof": "hip", "walls": ["mur_blanc", "mur_creme"]}},
-    "hauts_alger": {"_vu": "tours blanches des années 50, résidences modernes en verre, villas néo-mauresques dans les jardins",
-      "immeuble": {"walls": ["mur_blanc"], "shutters": ["volet_bleu", "volet_bleu", null]},
-      "villa": {"modern": 0.5}, "maison": {"walls": ["mur_blanc", "mur_creme"], "raw_brick": 0.05}},
-    "cites_70": {"_vu": "barres des années 60-70 blanches ou beiges, quelques cités ocre-rouge (CNEP), paraboles",
-      "grand_ensemble": {"walls": ["mur_blanc", "mur_beige", "mur_creme", "mur_saumon"], "vbands": 0.35},
-      "maison": {"walls": ["mur_blanc", "mur_creme", "mur_sable"], "raw_brick": 0.2}},
-    "el_harrach": {"_vu": "centre colonial bas rose et ocre sous les palmiers, longues barres beiges",
-      "immeuble": {"walls": ["mur_rose", "mur_ocre", "mur_creme", "mur_blanc"]},
-      "grand_ensemble": {"walls": ["mur_beige", "mur_creme"], "vbands": 0.2},
-      "maison": {"raw_brick": 0.3}},
-    "pavillons_sable": {"_vu": "maisons de 3-4 étages couleur sable ou saumon, fenêtres en arc, parements en pierre, rideaux de garage",
-      "maison": {"walls": ["mur_sable", "mur_saumon", "mur_creme", "mur_ocre"], "raw_brick": 0.2, "shops": 0.3,
-                 "doors": ["porte_garage", "porte_garage", "porte_bois"]}},
-    "ouest": {"_vu": "cités des années 80-90 ocre et saumon, promotions récentes blanches et grises, villas à garages",
-      "grand_ensemble": {"walls": ["mur_saumon", "mur_ocre", "mur_sable", "mur_blanc"], "vbands": 0.15},
-      "immeuble": {"walls": ["mur_blanc", "mur_sable", "mur_saumon", "mur_gris"]},
-      "maison": {"walls": ["mur_creme", "mur_sable", "mur_blanc", "mur_rose"], "raw_brick": 0.2,
-                 "doors": ["porte_garage", "porte_garage", "porte_bois"]}},
-    "bordj_el_kiffan": {"_vu": "maisons basses peintes en couleurs vives (turquoise, bleu, jaune, orange), toits de tuiles",
-      "maison": {"walls": ["mur_turquoise", "mur_bleu_vif", "mur_jaune_vif", "mur_orange", "mur_blanc", "mur_blanc", "mur_blanc", "mur_creme"],
-                 "shops": 0.4, "raw_brick": 0.15},
-      "immeuble": {"walls": ["mur_blanc", "mur_turquoise", "mur_jaune_vif", "mur_creme"]}},
-    "est_littoral": {"_vu": "villas à tuiles beige et blanc sous les palmiers, résidences balnéaires récentes",
-      "maison": {"walls": ["mur_blanc", "mur_sable", "mur_creme"], "roof": "hip", "raw_brick": 0.1},
-      "villa": {"modern": 0.3}},
-    "plaine_est": {"_vu": "petit centre colonial blanc à un ou deux étages, immeubles récents beige et brun",
-      "immeuble": {"walls": ["mur_blanc", "mur_beige", "mur_sable"]},
-      "maison": {"walls": ["mur_blanc", "mur_sable", "mur_creme"], "raw_brick": 0.35}},
-    "plaine_sud": {"_vu": "béton couleur sable ou gris, brique nue, étages inachevés, boutiques au rez-de-chaussée",
-      "maison": {"walls": ["mur_sable", "mur_beige", "mur_gris", "mur_creme"], "raw_brick": 0.45, "unfinished": 0.5, "shops": 0.35},
-      "immeuble": {"walls": ["mur_sable", "mur_beige", "mur_blanc"], "shops": 0.7}}
+    "alger_blanche": {
+      "_vu": "centre et Casbah : blanc et bleu presque partout, balcons en fer forgé",
+      "immeuble": {
+        "walls": [
+          "mur_blanc"
+        ],
+        "shutters": [
+          "volet_bleu"
+        ]
+      },
+      "maison": {
+        "walls": [
+          "mur_blanc",
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "shutters": [
+          "volet_bleu"
+        ],
+        "raw_brick": 0.0
+      }
+    },
+    "bab_el_oued": {
+      "_vu": "immeubles coloniaux de 5-6 étages, blancs un peu patinés, linge aux balcons, boutiques partout",
+      "centre_colonial": {
+        "walls": [
+          "mur_blanc",
+          "mur_blanc",
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "shops": 0.9
+      },
+      "immeuble": {
+        "walls": [
+          "mur_blanc",
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "shutters": [
+          "volet_bleu"
+        ],
+        "balcony": 0.5,
+        "shops": 0.7
+      }
+    },
+    "belouizdad": {
+      "_vu": "arcades au rez-de-chaussée, immeubles néo-mauresques à faïence, crème et blanc",
+      "centre_colonial": {
+        "arcade": 0.6,
+        "walls": [
+          "mur_blanc",
+          "mur_blanc",
+          "mur_creme"
+        ]
+      },
+      "immeuble": {
+        "walls": [
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "shutters": [
+          "volet_bleu"
+        ],
+        "shops": 0.7
+      },
+      "maison": {
+        "roof": "hip",
+        "walls": [
+          "mur_blanc",
+          "mur_creme"
+        ]
+      }
+    },
+    "hauts_alger": {
+      "_vu": "tours blanches des années 50, résidences modernes en verre, villas néo-mauresques dans les jardins",
+      "immeuble": {
+        "walls": [
+          "mur_blanc"
+        ],
+        "shutters": [
+          "volet_bleu",
+          "volet_bleu",
+          null
+        ]
+      },
+      "villa": {
+        "modern": 0.5
+      },
+      "maison": {
+        "walls": [
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "raw_brick": 0.05
+      }
+    },
+    "cites_70": {
+      "_vu": "barres des années 60-70 blanches ou beiges, quelques cités ocre-rouge (CNEP), paraboles",
+      "grand_ensemble": {
+        "walls": [
+          "mur_blanc",
+          "mur_beige",
+          "mur_creme",
+          "mur_saumon"
+        ],
+        "vbands": 0.35
+      },
+      "maison": {
+        "walls": [
+          "mur_blanc",
+          "mur_creme",
+          "mur_sable"
+        ],
+        "raw_brick": 0.2
+      }
+    },
+    "el_harrach": {
+      "_vu": "centre colonial bas rose et ocre sous les palmiers, longues barres beiges",
+      "immeuble": {
+        "walls": [
+          "mur_rose",
+          "mur_ocre",
+          "mur_creme",
+          "mur_blanc"
+        ]
+      },
+      "grand_ensemble": {
+        "walls": [
+          "mur_beige",
+          "mur_creme"
+        ],
+        "vbands": 0.2
+      },
+      "maison": {
+        "raw_brick": 0.3
+      }
+    },
+    "pavillons_sable": {
+      "_vu": "maisons de 3-4 étages couleur sable ou saumon, fenêtres en arc, parements en pierre, rideaux de garage",
+      "maison": {
+        "walls": [
+          "mur_sable",
+          "mur_saumon",
+          "mur_creme",
+          "mur_ocre"
+        ],
+        "raw_brick": 0.2,
+        "shops": 0.3,
+        "doors": [
+          "porte_garage",
+          "porte_garage",
+          "porte_bois"
+        ]
+      }
+    },
+    "ouest": {
+      "_vu": "cités des années 80-90 ocre et saumon, promotions récentes blanches et grises, villas à garages",
+      "grand_ensemble": {
+        "walls": [
+          "mur_saumon",
+          "mur_ocre",
+          "mur_sable",
+          "mur_blanc"
+        ],
+        "vbands": 0.15
+      },
+      "immeuble": {
+        "walls": [
+          "mur_blanc",
+          "mur_sable",
+          "mur_saumon",
+          "mur_gris"
+        ]
+      },
+      "maison": {
+        "walls": [
+          "mur_creme",
+          "mur_sable",
+          "mur_blanc",
+          "mur_rose"
+        ],
+        "raw_brick": 0.2,
+        "doors": [
+          "porte_garage",
+          "porte_garage",
+          "porte_bois"
+        ]
+      }
+    },
+    "bordj_el_kiffan": {
+      "_vu": "maisons basses peintes en couleurs vives (turquoise, bleu, jaune, orange), toits de tuiles",
+      "maison": {
+        "walls": [
+          "mur_turquoise",
+          "mur_bleu_vif",
+          "mur_jaune_vif",
+          "mur_orange",
+          "mur_blanc",
+          "mur_blanc",
+          "mur_blanc",
+          "mur_creme"
+        ],
+        "shops": 0.4,
+        "raw_brick": 0.15
+      },
+      "immeuble": {
+        "walls": [
+          "mur_blanc",
+          "mur_turquoise",
+          "mur_jaune_vif",
+          "mur_creme"
+        ]
+      }
+    },
+    "est_littoral": {
+      "_vu": "villas à tuiles beige et blanc sous les palmiers, résidences balnéaires récentes",
+      "maison": {
+        "walls": [
+          "mur_blanc",
+          "mur_sable",
+          "mur_creme"
+        ],
+        "roof": "hip",
+        "raw_brick": 0.1
+      },
+      "villa": {
+        "modern": 0.3
+      }
+    },
+    "plaine_est": {
+      "_vu": "petit centre colonial blanc à un ou deux étages, immeubles récents beige et brun",
+      "immeuble": {
+        "walls": [
+          "mur_blanc",
+          "mur_beige",
+          "mur_sable"
+        ]
+      },
+      "maison": {
+        "walls": [
+          "mur_blanc",
+          "mur_sable",
+          "mur_creme"
+        ],
+        "raw_brick": 0.35
+      }
+    },
+    "plaine_sud": {
+      "_vu": "béton couleur sable ou gris, brique nue, étages inachevés, boutiques au rez-de-chaussée",
+      "maison": {
+        "walls": [
+          "mur_sable",
+          "mur_beige",
+          "mur_gris",
+          "mur_creme"
+        ],
+        "raw_brick": 0.45,
+        "unfinished": 0.5,
+        "shops": 0.35
+      },
+      "immeuble": {
+        "walls": [
+          "mur_sable",
+          "mur_beige",
+          "mur_blanc"
+        ],
+        "shops": 0.7
+      }
+    }
   }
 }
