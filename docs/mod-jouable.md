@@ -16,7 +16,7 @@ génère la carte, convertit les modèles des panneaux et copie `alger.scs` dans
 |---|---|---|
 | Ponts, trémies, vitesses | `scripts/21_ouvrages.py` | 235 ponts, 80 trémies ou tunnels, vitesse sur 2 542 tronçons |
 | Villes et sites | `scripts/23_sites.py` + `config/sites.json` | 4 villes, 7 dépôts, 11 stations-service, chacun relié par un té et une voie d'accès |
-| Panneaux | `scripts/25_panneaux.py` | 28 modèles, 1 342 panneaux (88 entrées de commune, 1 254 flèches à 124 carrefours) |
+| Panneaux | `scripts/25_panneaux.py` | 81 modèles, 3 130 panneaux : plaques des 57 communes (1 876, à 938 passages de limite) et 1 254 flèches à 124 carrefours |
 
 ## Villes et entreprises
 
@@ -38,7 +38,13 @@ dessous ; bleu à texte blanc sur autoroutes et voies express ; blanc à texte n
 routes ordinaires ; entrée de commune en bleu (« بلدية … »). Textes dessinés avec les polices Noto
 (licence OFL), modèles exportés en PIX (`assets/pix`) et convertis sur le PC.
 
+**Plaques des 57 communes** : à chaque passage d'une route du réseau d'une commune à l'autre,
+plaque bleue d'entrée (arabe au-dessus, français en dessous) à droite, et au revers la sortie barrée
+en rouge, vue par le sens inverse. Limites : `config/communes_alger.geojson` (Overture/OSM ;
+Birtouta reconstituée à partir de sa daïra, absente comme commune dans les données).
+
 ![Panneaux](img/panneaux_bilingues.png)
+![Plaques de commune](img/plaques_communes.png)
 
 ## Pas encore dans le paquet
 
