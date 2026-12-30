@@ -56,6 +56,7 @@ python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
 python scripts/09_facades.py            # façades -> data/processed/facades/ (1,9 Go)
 python scripts/10_landmarks.py          # repères -> data/processed/landmarks/
 python scripts/15_junctions.py          # carrefours + tronçons -> data/processed/network_game.json (voir docs/carrefours.md)
+python scripts/21_ouvrages.py           # ponts, trémies, limitations de vitesse sur network_game.json (après 15)
 python scripts/20_quartiers.py           # commune et profil de quartier de chaque bâtiment (config/quartiers.json), avant 09_facades.py
 ``` Voir [docs/pipeline.md](docs/pipeline.md).
 
