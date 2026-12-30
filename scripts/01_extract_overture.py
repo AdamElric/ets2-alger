@@ -39,6 +39,8 @@ THEMES = {
                ["id", "names", "basic_category", "confidence", "geometry"], None),
     "landuse": ("theme=base/type=land_use", ["id", "names", "subtype", "class", "geometry"], None),
     "landcover": ("theme=base/type=land_cover", ["id", "subtype", "geometry"], None),
+    # Terres émergées (trait de côte OSM), arbres isolés, falaises, plages, bois...
+    "land": ("theme=base/type=land", ["id", "names", "subtype", "class", "geometry"], None),
     "water": ("theme=base/type=water", ["id", "names", "subtype", "class", "geometry"], None),
     "infrastructure": ("theme=base/type=infrastructure",
                        ["id", "names", "subtype", "class", "geometry"], None),

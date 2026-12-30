@@ -63,6 +63,17 @@ Crée un objet route ETS2 par tronçon, chaînés entre eux. Testé : 15 272 tro
 - les carrefours ne sont pas créés : les routes s'arrêtent ou se croisent sans prefab.
   `junctions.gpkg` liste les extrémités pour les placer.
 
+## 4 bis. Nature (`scripts/16` à `19`, `tools/AlgerNatureGen`)
+
+Classes de sol, arbres par espèce, carreaux de terrain, côte et mer, puis ajout à la carte
+écrite par AlgerMapGen (sans toucher aux routes, sauf leur terrain latéral resté à 0) :
+
+```bash
+dotnet run --project tools/AlgerNatureGen -- <dossier map>/alger.mbd data/processed/nature config/nature.json
+```
+
+À lancer **après** AlgerMapGen, à chaque régénération des routes. Détails : [nature.md](nature.md).
+
 ## 5. Éditeur ETS2 (Windows)
 
 1. Lancer `eurotrucks2.exe -force_mods -64bit`, console (`~`), `edit alger`.

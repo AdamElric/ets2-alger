@@ -8,3 +8,5 @@ numpy
 matplotlib
 trimesh
 mapbox_earcut
+boto3
+pillow

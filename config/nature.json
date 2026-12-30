@@ -1,0 +1,235 @@
+{
+  "_doc": "Paramètres de la nature (sol, végétation, arbres, côte, mer). Voir docs/nature.md. ets2_material et ets2_vegetation : noms (jetons de 12 caractères au plus) d'un matériau de terrain et d'une végétation du jeu, à choisir dans l'éditeur ; null = laisser la valeur par défaut. Le champ a_choisir dit quoi chercher.",
+  "dem_smoothing_m": 40,
+  "sea_level_m": 0.0,
+  "classes": {
+    "mer": {
+      "code": 0,
+      "couleur": "#2f6f9f",
+      "ets2_material": null,
+      "ets2_vegetation": null
+    },
+    "urbain": {
+      "code": 1,
+      "couleur": "#9a8f86",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "terre tassée ou pavés, pas de végétation"
+    },
+    "jardin": {
+      "code": 2,
+      "couleur": "#4f9a3a",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "herbe verte tondue / gazon"
+    },
+    "herbe_seche": {
+      "code": 3,
+      "couleur": "#c9b36a",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "herbe sèche jaune méditerranéenne (Iberia, Italie, Grèce)"
+    },
+    "maquis": {
+      "code": 4,
+      "couleur": "#7d8a3c",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "terre sèche + buissons méditerranéens bas"
+    },
+    "foret": {
+      "code": 5,
+      "couleur": "#2e5d2a",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "sous-bois sec d'aiguilles de pin + buissons"
+    },
+    "sol_nu": {
+      "code": 6,
+      "couleur": "#b98a5e",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "terre ocre ou chantier"
+    },
+    "roche": {
+      "code": 7,
+      "couleur": "#8c8c84",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "roche calcaire claire"
+    },
+    "sable": {
+      "code": 8,
+      "couleur": "#e6d7a8",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "sable de plage"
+    },
+    "cultures": {
+      "code": 9,
+      "couleur": "#a8b04a",
+      "ets2_material": null,
+      "ets2_vegetation": null,
+      "a_choisir": "champ ou verger"
+    },
+    "eau_douce": {
+      "code": 10,
+      "couleur": "#4f8fbf",
+      "ets2_material": null,
+      "ets2_vegetation": null
+    }
+  },
+  "seuils_ndvi": {
+    "_doc": "NDVI Sentinel-2 médian d'été (juillet-août) et de printemps (avril-mai).",
+    "irrigue_ete": 0.45,
+    "vert_printemps": 0.5,
+    "arbre_rue_ete": 0.4,
+    "arbre_parc_ete": 0.38
+  },
+  "pente_roche_deg": 38,
+  "especes": {
+    "pin_alep": {
+      "nom": "Pin d'Alep (Pinus halepensis)",
+      "hauteur_m": [
+        9,
+        18
+      ],
+      "modele": "alg_pin",
+      "variantes": 3
+    },
+    "eucalyptus": {
+      "nom": "Eucalyptus (E. camaldulensis, E. globulus)",
+      "hauteur_m": [
+        14,
+        30
+      ],
+      "modele": "alg_euc",
+      "variantes": 3
+    },
+    "washingtonia": {
+      "nom": "Palmier Washingtonia robusta",
+      "hauteur_m": [
+        12,
+        22
+      ],
+      "modele": "alg_was",
+      "variantes": 2
+    },
+    "phoenix": {
+      "nom": "Palmier des Canaries (Phoenix canariensis)",
+      "hauteur_m": [
+        8,
+        14
+      ],
+      "modele": "alg_phx",
+      "variantes": 2
+    },
+    "ficus": {
+      "nom": "Ficus (F. microcarpa, F. macrophylla)",
+      "hauteur_m": [
+        7,
+        16
+      ],
+      "modele": "alg_fic",
+      "variantes": 3
+    }
+  },
+  "melanges": {
+    "_doc": "Proportions d'espèces par contexte (somme = 1).",
+    "foret_colline": {
+      "pin_alep": 0.85,
+      "eucalyptus": 0.15
+    },
+    "foret_plaine": {
+      "eucalyptus": 0.7,
+      "pin_alep": 0.3
+    },
+    "jardin_essai": {
+      "ficus": 0.3,
+      "washingtonia": 0.25,
+      "phoenix": 0.15,
+      "eucalyptus": 0.15,
+      "pin_alep": 0.15
+    },
+    "parc": {
+      "pin_alep": 0.35,
+      "ficus": 0.3,
+      "phoenix": 0.15,
+      "washingtonia": 0.1,
+      "eucalyptus": 0.1
+    },
+    "rue_front_de_mer": {
+      "washingtonia": 0.6,
+      "phoenix": 0.25,
+      "ficus": 0.15
+    },
+    "rue_centre": {
+      "ficus": 0.8,
+      "washingtonia": 0.1,
+      "phoenix": 0.1
+    },
+    "rue": {
+      "ficus": 0.45,
+      "pin_alep": 0.2,
+      "washingtonia": 0.15,
+      "eucalyptus": 0.1,
+      "phoenix": 0.1
+    },
+    "voie_rapide": {
+      "eucalyptus": 0.6,
+      "pin_alep": 0.3,
+      "phoenix": 0.1
+    }
+  },
+  "placement": {
+    "distance_visible_m": 120,
+    "espacement_foret_m": 7,
+    "espacement_parc_m": 11,
+    "espacement_rue_m": 9,
+    "espacement_rang_osm_m": 8,
+    "distance_min_entre_arbres_m": 4,
+    "rayon_centre_m": 2500,
+    "distance_front_de_mer_m": 350,
+    "demi_largeur_route_m": {
+      "motorway": 14,
+      "trunk": 12,
+      "primary": 9,
+      "secondary": 7,
+      "tertiary": 6
+    }
+  },
+  "dalles_terrain": {
+    "_doc": "Carreaux de terrain (BezierPatch ETS2) posés hors des rues et des bâtiments.",
+    "taille_m": 50,
+    "part_naturelle_min": 0.6,
+    "marge_route_m": 6
+  },
+  "mer": {
+    "taille_dalle_m": 1000,
+    "modele_prefixe": "algmer",
+    "couleur_carte_ui": "#2f6f9f"
+  },
+  "bords_de_route": {
+    "_doc": "Terrain posé de chaque côté des routes (générateur C#), selon la classe à 15 m du bord.",
+    "distance_echantillon_m": 15,
+    "largeur_terrain_m": {
+      "urbain": 0,
+      "jardin": 12,
+      "herbe_seche": 25,
+      "maquis": 25,
+      "foret": 25,
+      "sol_nu": 15,
+      "roche": 15,
+      "sable": 10,
+      "cultures": 25,
+      "mer": 0,
+      "eau_douce": 0
+    }
+  },
+  "carte_ui": {
+    "_doc": "Couleur des zones de la carte du jeu (indice de couleur MapArea, à vérifier dans l'éditeur).",
+    "mer": 0,
+    "parc": 0,
+    "foret": 0
+  }
+}

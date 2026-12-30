@@ -1,0 +1,114 @@
+{
+ "surface_zone_km2": 110.9,
+ "classes_km2": {
+  "mer": 27.84,
+  "urbain": 37.21,
+  "jardin": 17.46,
+  "herbe_seche": 4.14,
+  "maquis": 0.42,
+  "foret": 21.04,
+  "sol_nu": 1.89,
+  "roche": 0.15,
+  "sable": 0.07,
+  "cultures": 0.52,
+  "eau_douce": 0.17
+ },
+ "arbres": 239906,
+ "arbres_par_espece": {
+  "ficus": 24963,
+  "eucalyptus": 50969,
+  "pin_alep": 144260,
+  "phoenix": 10693,
+  "washingtonia": 9021
+ },
+ "arbres_par_source": {
+  "osm_arbre": 3553,
+  "osm_rangee": 989,
+  "rue_ndvi": 21546,
+  "satellite": 213818
+ },
+ "dalles_terrain": 15320,
+ "dalles_mer": 68,
+ "trait_de_cote_km": 41.9,
+ "falaises": 30,
+ "plages": 15,
+ "niveau_mer_y_jeu": -44.49,
+ "sentinel2": {
+  "printemps": [
+   {
+    "scene": "S2A_31SDA_20250530_0_L2A",
+    "date": "2025-05-30",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 84.1
+   },
+   {
+    "scene": "S2C_31SDA_20250528_0_L2A",
+    "date": "2025-05-28",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 84.0
+   },
+   {
+    "scene": "S2C_31SDA_20250408_0_L2A",
+    "date": "2025-04-08",
+    "nuages_%": 0.3,
+    "pixels_utiles_%": 84.1
+   },
+   {
+    "scene": "S2A_31SEA_20250430_0_L2A",
+    "date": "2025-04-30",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.8
+   },
+   {
+    "scene": "S2A_31SEA_20250530_0_L2A",
+    "date": "2025-05-30",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.8
+   },
+   {
+    "scene": "S2C_31SEA_20250528_0_L2A",
+    "date": "2025-05-28",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.8
+   }
+  ],
+  "ete": [
+   {
+    "scene": "S2C_31SDA_20250727_0_L2A",
+    "date": "2025-07-27",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 84.1
+   },
+   {
+    "scene": "S2C_31SDA_20250806_0_L2A",
+    "date": "2025-08-06",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 84.1
+   },
+   {
+    "scene": "S2B_31SDA_20250821_0_L2A",
+    "date": "2025-08-21",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 84.1
+   },
+   {
+    "scene": "S2C_31SEA_20250816_0_L2A",
+    "date": "2025-08-16",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.9
+   },
+   {
+    "scene": "S2C_31SEA_20250707_0_L2A",
+    "date": "2025-07-07",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.9
+   },
+   {
+    "scene": "S2A_31SEA_20250818_0_L2A",
+    "date": "2025-08-18",
+    "nuages_%": 0.0,
+    "pixels_utiles_%": 78.9
+   }
+  ]
+ }
+}

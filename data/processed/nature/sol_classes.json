@@ -1,0 +1,23 @@
+{
+ "largeur": 1551,
+ "hauteur": 1189,
+ "resolution_m": 10.0,
+ "coin_nord_ouest_jeu_xz": [
+  -8670.28,
+  -3109.59
+ ],
+ "ordre": "lignes du nord au sud, colonnes d'ouest en est, un octet par cellule",
+ "classes": {
+  "mer": 0,
+  "urbain": 1,
+  "jardin": 2,
+  "herbe_seche": 3,
+  "maquis": 4,
+  "foret": 5,
+  "sol_nu": 6,
+  "roche": 7,
+  "sable": 8,
+  "cultures": 9,
+  "eau_douce": 10
+ }
+}

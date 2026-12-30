@@ -19,6 +19,7 @@ dans l'éditeur de cartes officiel du jeu.
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
 | Façades procédurales de tous les bâtiments + 5 bâtiments repères | fait, scripts `09` et `10`, voir [docs/facades.md](docs/facades.md) |
 | Textures procédurales, LOD1/LOD2, script d'export SCS | fait, scripts `11` et `13`, `tools/scs_export`, voir [docs/export-ets2.md](docs/export-ets2.md) |
+| Nature : classes de sol, 240 000 arbres par espèce, 13 modèles d'arbres, côte et mer, générateur ETS2 | fait, scripts `16` à `19`, `tools/AlgerNatureGen`, voir [docs/nature.md](docs/nature.md) |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
@@ -55,7 +56,20 @@ python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
 python scripts/09_facades.py            # façades -> data/processed/facades/ (1,9 Go)
 python scripts/10_landmarks.py          # repères -> data/processed/landmarks/
 python scripts/15_junctions.py          # carrefours + tronçons -> data/processed/network_game.json (voir docs/carrefours.md)
-``` Voir [docs/pipeline.md](docs/pipeline.md).
+```
+
+Nature (sol, arbres, côte, mer), voir [docs/nature.md](docs/nature.md) :
+
+```bash
+python scripts/01_extract_overture.py --only land landuse landcover water
+python scripts/16_nature_sources.py     # WorldCover 10 m + Sentinel-2 2025 -> data/raw/nature/
+python scripts/17_nature.py --preview docs/img   # classes, arbres, terrain, côte -> data/processed/nature/
+python scripts/18_tree_models.py        # 13 modèles d'arbres .glb
+python scripts/19_sea_models.py         # dalles de mer .glb
+dotnet run --project tools/AlgerNatureGen -- <dossier map>/alger.mbd data/processed/nature config/nature.json
+```
+
+Voir [docs/pipeline.md](docs/pipeline.md).
 
 ## Organisation du dépôt
 
@@ -73,6 +87,9 @@ docs/              sources et licences, pipeline, feuille de route, images
 - Données routières, bâtiments : © les contributeurs d'OpenStreetMap, licence
   [ODbL](https://opendatacommons.org/licenses/odbl/), via [Overture Maps](https://overturemaps.org).
   Les fichiers de `data/processed/` sont des bases dérivées : elles restent sous ODbL.
+- Occupation du sol : © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data
+  (2021) processed by ESA WorldCover consortium, licence CC BY 4.0.
+- Végétation : contient des données Copernicus Sentinel-2 modifiées (2025).
 - Relief : Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH
   2014-2018, fourni dans le cadre de COPERNICUS par l'Union européenne et l'ESA.
 - [TruckLib](https://github.com/sk-zk/TruckLib) (GPL v2) pour l'écriture du format de carte.
