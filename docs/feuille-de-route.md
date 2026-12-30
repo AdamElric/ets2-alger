@@ -21,7 +21,9 @@
 - [ ] Bâtiments : gabarits par quartier (Casbah, centre haussmannien, cités, villas) depuis les
       emprises OSM ; hauteurs depuis `num_floors`
 - [ ] Terrain et végétation depuis l'occupation du sol
-- [ ] Monuments modélisés : Maqam Echahid, Notre-Dame d'Afrique, Grande Poste, Jamaa el Djazaïr
+- [x] Façades procédurales par type pour toute la zone pilote ([facades.md](facades.md))
+- [x] Repères modélisés : Grande Poste, Ketchaoua, Maqam Echahid, Notre-Dame d'Afrique, Djamaa el Djazaïr
+- [ ] Textures (enduits, pierre, tuiles) et LOD pour l'export SCS
 - [ ] Signalisation bilingue arabe / français, plaques algériennes
 
 ## Phase 3 : extension

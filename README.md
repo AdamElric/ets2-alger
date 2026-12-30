@@ -4,6 +4,8 @@ Mod **Euro Truck Simulator 2** : une carte réaliste d'**Alger** à l'**échelle
 géographiques libres (OpenStreetMap via Overture Maps, relief Copernicus 30 m), puis finalisée
 dans l'éditeur de cartes officiel du jeu.
 
+![La Casbah générée](docs/img/rendu_casbah.jpg)
+
 ![Réseau routier pilote](docs/img/apercu_reseau.png)
 
 ## Où en est le projet
@@ -15,6 +17,7 @@ dans l'éditeur de cartes officiel du jeu.
 | Génération automatique d'une carte `.mbd` (routes seules) avec TruckLib | fait, `tools/AlgerMapGen` |
 | Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
+| Façades procédurales de tous les bâtiments + 5 bâtiments repères | fait, scripts `09` et `10`, voir [docs/facades.md](docs/facades.md) |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
@@ -46,6 +49,8 @@ python scripts/05_build_buildings.py    # emprises typées -> data/processed/bui
 python scripts/06_street_photos.py      # photos libres -> data/processed/photos.geojson
 python scripts/07_massing_models.py     # maquette 3D .glb -> data/processed/massing/
 python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
+python scripts/09_facades.py            # façades -> data/processed/facades/ (1,9 Go)
+python scripts/10_landmarks.py          # repères -> data/processed/landmarks/
 ``` Voir [docs/pipeline.md](docs/pipeline.md).
 
 ## Organisation du dépôt

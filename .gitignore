@@ -6,3 +6,4 @@ tools/**/obj/
 data/processed/*.gpkg.big
 data/processed/massing/
 data/processed/buildings_game.json
+data/processed/facades/
