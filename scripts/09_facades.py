@@ -64,23 +64,51 @@ MATERIALS = {
 }
 
 
+# Mode de texture par matériau (voir scripts/11_textures.py) : "quad" = image plaquée une fois
+# par quad (vitre, volet, porte...) ; sinon texture répétée au mètre (taille de motif TILE_M).
+QUAD_MATERIALS = {"vitre", "vitre_boutique", "volet_bleu", "volet_vert", "volet_brun", "porte_bois",
+                  "porte_bleue", "porte_verte", "porte_garage", "store", "store_vert", "fer_forge"}
+TILE_M = {"brique": 1.0, "tuile": 2.0, "bardage": 2.0, "metal_gris": 2.0, "toit_terrasse": 6.0,
+          "corniche": 1.5, "mur_chaux": 2.5, "marbre": 2.0, "dome_blanc": 4.0}
+
+
+def world_uv(v, tile):
+    """UV au mètre, par face : u le long du mur (ou x sur une surface horizontale), v en hauteur."""
+    tri = v.reshape(-1, 3, 3)
+    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    horiz = np.abs(n[:, 1]) > 0.7
+    t = np.stack([-n[:, 2], np.zeros(len(n)), n[:, 0]], axis=1)  # tangente horizontale
+    t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12
+    p = tri
+    u = np.einsum("fkc,fc->fk", p, t)
+    w = p[:, :, 1]
+    u = np.where(horiz[:, None], p[:, :, 0], u)
+    w = np.where(horiz[:, None], -p[:, :, 2], w)
+    return np.stack([u, w], axis=2).reshape(-1, 2) / tile
+
+
 class Builder:
-    """Accumule des triangles par matériau, puis produit une scène glTF."""
+    """Accumule des triangles (sommets non partagés, avec UV) par matériau -> scène glTF."""
 
     def __init__(self):
         self.v = defaultdict(list)
-        self.f = defaultdict(list)
-        self.n = defaultdict(int)
+        self.uv = defaultdict(list)
 
-    def tri_mesh(self, mat, verts, faces):
+    def tri_mesh(self, mat, verts, faces, uv=None):
         verts = np.asarray(verts, float)
-        faces = np.asarray(faces, int) + self.n[mat]
-        self.v[mat].append(verts)
-        self.f[mat].append(faces)
-        self.n[mat] += len(verts)
+        faces = np.asarray(faces, int)
+        flat = verts[faces].reshape(-1, 3)
+        if uv is None:
+            uvs = world_uv(flat, TILE_M.get(mat, 3.0))
+        else:
+            uvs = np.asarray(uv, float)[faces].reshape(-1, 2)
+        self.v[mat].append(flat)
+        self.uv[mat].append(uvs)
 
     def quad(self, mat, p0, p1, p2, p3):
-        self.tri_mesh(mat, [p0, p1, p2, p3], [[0, 1, 2], [0, 2, 3]])
+        uv = [[0, 0], [1, 0], [1, 1], [0, 1]] if mat in QUAD_MATERIALS else None
+        self.tri_mesh(mat, [p0, p1, p2, p3], [[0, 1, 2], [0, 2, 3]], uv)
 
     def box_pts(self, mat, c):
         """c : 8 coins, ordre (s0 h0 d0, s1 h0 d0, s1 h1 d0, s0 h1 d0, puis d1)."""
@@ -91,16 +119,17 @@ class Builder:
     def scene(self):
         sc = trimesh.Scene()
         for mat in self.v:
-            m = trimesh.Trimesh(np.vstack(self.v[mat]), np.vstack(self.f[mat]), process=False)
+            v = np.vstack(self.v[mat])
+            m = trimesh.Trimesh(v, np.arange(len(v)).reshape(-1, 3), process=False)
             rgb, rough = MATERIALS[mat]
-            m.visual = trimesh.visual.TextureVisuals(material=PBRMaterial(
+            m.visual = trimesh.visual.TextureVisuals(uv=np.vstack(self.uv[mat]), material=PBRMaterial(
                 name=mat, baseColorFactor=rgb + [255], roughnessFactor=rough, metallicFactor=0.0,
                 doubleSided=True))
             sc.add_geometry(m, geom_name=mat, node_name=mat)
         return sc
 
     def triangles(self):
-        return sum(sum(len(f) for f in fl) for fl in self.f.values())
+        return sum(sum(len(v) for v in vl) for vl in self.v.values()) // 3
 
 
 # ------------------------------------------------------------------ repère façade
@@ -444,6 +473,8 @@ def main():
     ap.add_argument("--out", default="data/processed/facades")
     ap.add_argument("--tile", type=float, default=250.0)
     ap.add_argument("--tiles", default=None, help="dalles à générer, séparées par des virgules : --tiles=0_5,-1_5")
+    ap.add_argument("--around", nargs=3, type=float, default=None, metavar=("X", "Z", "R"),
+                    help="seulement les bâtiments à moins de R m du point (x, z) jeu, en un seul fichier")
     ap.add_argument("--exclude", default="config/landmarks.json",
                     help="bâtiments repères modélisés à part (leurs emprises sont sautées)")
     args = ap.parse_args()
@@ -461,10 +492,14 @@ def main():
         if b["id"] in skip:
             continue
         x, z = np.mean(b["footprint_xz"], axis=0)
+        if args.around:
+            if math.dist((x, z), args.around[:2]) <= args.around[2]:
+                tiles["ilot"].append(b)
+            continue
         tiles[f"{int(np.floor(x / args.tile))}_{int(np.floor(z / args.tile))}"].append(b)
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    keys = args.tiles.split(",") if args.tiles else sorted(tiles)
+    keys = ["ilot"] if args.around else (args.tiles.split(",") if args.tiles else sorted(tiles))
     total_b = total_t = 0
     for key in keys:
         bs = tiles.get(key, [])

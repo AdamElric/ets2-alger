@@ -1,0 +1,186 @@
+{
+ "mur_blanc": {
+  "file": "mur_blanc.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_creme": {
+  "file": "mur_creme.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_ocre": {
+  "file": "mur_ocre.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_jaune": {
+  "file": "mur_jaune.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_beige": {
+  "file": "mur_beige.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_rose": {
+  "file": "mur_rose.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "mur_chaux": {
+  "file": "mur_chaux.png",
+  "mode": "monde",
+  "tile_m": 2.5
+ },
+ "mur_gris": {
+  "file": "mur_gris.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "corniche": {
+  "file": "corniche.png",
+  "mode": "monde",
+  "tile_m": 1.5
+ },
+ "beton_clair": {
+  "file": "beton_clair.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "beton": {
+  "file": "beton.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "brique": {
+  "file": "brique.png",
+  "mode": "monde",
+  "tile_m": 1.0
+ },
+ "tuile": {
+  "file": "tuile.png",
+  "mode": "monde",
+  "tile_m": 2.0
+ },
+ "bardage": {
+  "file": "bardage.png",
+  "mode": "monde",
+  "tile_m": 2.0
+ },
+ "metal_gris": {
+  "file": "metal_gris.png",
+  "mode": "monde",
+  "tile_m": 2.0
+ },
+ "toit_terrasse": {
+  "file": "toit_terrasse.png",
+  "mode": "monde",
+  "tile_m": 6.0
+ },
+ "marbre": {
+  "file": "marbre.png",
+  "mode": "monde",
+  "tile_m": 2.0
+ },
+ "bandeau_bleu": {
+  "file": "bandeau_bleu.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "bandeau_rouge": {
+  "file": "bandeau_rouge.png",
+  "mode": "monde",
+  "tile_m": 3.0
+ },
+ "dome_blanc": {
+  "file": "dome_blanc.png",
+  "mode": "monde",
+  "tile_m": 4.0
+ },
+ "vitre": {
+  "file": "vitre.png",
+  "mode": "quad"
+ },
+ "vitre_boutique": {
+  "file": "vitre_boutique.png",
+  "mode": "quad"
+ },
+ "volet_bleu": {
+  "file": "volet_bleu.png",
+  "mode": "quad"
+ },
+ "volet_vert": {
+  "file": "volet_vert.png",
+  "mode": "quad"
+ },
+ "volet_brun": {
+  "file": "volet_brun.png",
+  "mode": "quad"
+ },
+ "porte_bois": {
+  "file": "porte_bois.png",
+  "mode": "quad"
+ },
+ "porte_bleue": {
+  "file": "porte_bleue.png",
+  "mode": "quad"
+ },
+ "porte_verte": {
+  "file": "porte_verte.png",
+  "mode": "quad"
+ },
+ "porte_garage": {
+  "file": "porte_garage.png",
+  "mode": "quad"
+ },
+ "store": {
+  "file": "store.png",
+  "mode": "quad"
+ },
+ "store_vert": {
+  "file": "store_vert.png",
+  "mode": "quad"
+ },
+ "fer_forge": {
+  "file": "fer_forge.png",
+  "mode": "quad"
+ },
+ "facade_centre_colonial": {
+  "file": "facade_centre_colonial.png",
+  "mode": "facade"
+ },
+ "facade_casbah": {
+  "file": "facade_casbah.png",
+  "mode": "facade"
+ },
+ "facade_immeuble": {
+  "file": "facade_immeuble.png",
+  "mode": "facade"
+ },
+ "facade_grand_ensemble": {
+  "file": "facade_grand_ensemble.png",
+  "mode": "facade"
+ },
+ "facade_maison": {
+  "file": "facade_maison.png",
+  "mode": "facade"
+ },
+ "facade_villa": {
+  "file": "facade_villa.png",
+  "mode": "facade"
+ },
+ "facade_industriel": {
+  "file": "facade_industriel.png",
+  "mode": "facade"
+ },
+ "facade_equipement": {
+  "file": "facade_equipement.png",
+  "mode": "facade"
+ },
+ "facade_petit_bati": {
+  "file": "facade_petit_bati.png",
+  "mode": "facade"
+ }
+}

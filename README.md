@@ -18,6 +18,7 @@ dans l'éditeur de cartes officiel du jeu.
 | Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
 | Façades procédurales de tous les bâtiments + 5 bâtiments repères | fait, scripts `09` et `10`, voir [docs/facades.md](docs/facades.md) |
+| Textures procédurales, LOD1/LOD2, script d'export SCS | fait, scripts `11` et `13`, `tools/scs_export`, voir [docs/export-ets2.md](docs/export-ets2.md) |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).

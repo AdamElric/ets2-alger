@@ -23,7 +23,8 @@
 - [ ] Terrain et végétation depuis l'occupation du sol
 - [x] Façades procédurales par type pour toute la zone pilote ([facades.md](facades.md))
 - [x] Repères modélisés : Grande Poste, Ketchaoua, Maqam Echahid, Notre-Dame d'Afrique, Djamaa el Djazaïr
-- [ ] Textures (enduits, pierre, tuiles) et LOD pour l'export SCS
+- [x] Textures procédurales et LOD1/LOD2 ([export-ets2.md](export-ets2.md))
+- [ ] Export test d'un pâté de maisons en PIX puis .pmd
 - [ ] Signalisation bilingue arabe / français, plaques algériennes
 
 ## Phase 3 : extension
