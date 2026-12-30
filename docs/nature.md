@@ -1,13 +1,14 @@
 # Nature : sol, végétation, arbres, côte et mer
 
-La zone pilote (centre d'Alger, 111 km² dont 28 km² de mer) reçoit sa nature à partir de
-données libres, à l'échelle 1:1, dans le même repère que les routes (origine place des
-Martyrs, X est, Y altitude relative, Z sud).
+Toute la wilaya d'Alger (771 km² de terres dans la limite officielle, plus 367 km² de mer
+autour) reçoit sa nature à partir de données libres, à l'échelle 1:1, dans le même repère que
+les routes (origine place des Martyrs, X est, Y altitude relative, Z sud). Arbres et terrain
+s'arrêtent à la limite de la wilaya (`config/wilaya_alger.geojson`).
 
 ![Vue sur le Jardin d'Essai du Hamma et la baie](img/rendu_nature_hamma.jpg)
 
 *Rendu Blender des données (pas une capture du jeu) : relief coloré par classe de sol, mer,
-routes, volumes des bâtiments et 240 000 arbres placés par espèce. Au centre, le Jardin d'Essai.*
+routes, volumes des bâtiments et arbres placés par espèce. Au centre, le Jardin d'Essai.*
 
 ## Chaîne
 
@@ -28,10 +29,10 @@ Routes, bâtiments (lus) ┴──────► 17_nature.py ◄─┘
 ```
 
 ```bash
-python scripts/01_extract_overture.py --only land landuse landcover water
-python scripts/02_dem_copernicus.py
-python scripts/16_nature_sources.py        # ~1 min : WorldCover + 12 scènes Sentinel-2
-python scripts/17_nature.py --preview docs/img
+python scripts/01_extract_overture.py --bbox 2.78 36.56 3.40 36.84 --only land landuse landcover water
+python scripts/02_dem_copernicus.py --bbox 2.78 36.56 3.40 36.84
+python scripts/16_nature_sources.py        # ~5 min : WorldCover + 12 scènes Sentinel-2
+python scripts/17_nature.py --preview docs/img     # ~5 min, 3 Go de mémoire
 python scripts/18_tree_models.py
 python scripts/19_sea_models.py
 python tools/scs_export/export_nature_pix.py --addon BlenderTools/addon --project <espace>/alger_nature
@@ -56,32 +57,51 @@ d'alignement des rues et à régler la densité des arbres.
 
 ![Classes de sol](img/nature_classes.png)
 
+Surfaces dans la wilaya (mer : dans la grille autour) :
+
 | Classe | km² | Construite à partir de |
 |---|---|---|
-| mer | 27,8 | hors des terres émergées OSM (trait de côte) |
-| urbain | 37,2 | WorldCover « bâti », sans verdure en été |
-| jardin | 17,5 | parcs, jardins, cimetières, gazons OSM verts en été, ou bâti avec NDVI d'été > 0,45 |
-| forêt | 21,0 | WorldCover « arbres », bois et forêts OSM (Baïnem, Ben Aknoun, Bois des Arcades...) |
-| herbe sèche | 4,1 | WorldCover « herbe » ou prairies OSM jaunes en été |
-| sol nu | 1,9 | WorldCover « sol nu », chantiers et friches OSM |
-| maquis | 0,4 | WorldCover « arbustes », broussailles et landes OSM |
-| cultures | 0,5 | champs, vergers, vignes OSM |
-| roche | 0,15 | roche nue et falaises OSM (8 m de part et d'autre), pentes > 38° hors forêt |
-| sable | 0,07 | plages et sable OSM |
-| eau douce | 0,17 | oueds, bassins, retenues |
+| mer | 366,7 | hors des terres émergées OSM (trait de côte) |
+| urbain | 216,9 | WorldCover « bâti », sans verdure en été |
+| cultures | 215,4 | WorldCover « cultures » (Mitidja, Sahel), champs, vergers, vignes OSM |
+| forêt | 138,9 | WorldCover « arbres », bois et forêts OSM (Baïnem, Ben Aknoun, Bois des Arcades...) |
+| jardin | 101,3 | parcs, jardins, cimetières, gazons OSM verts en été, ou bâti avec NDVI d'été > 0,45 |
+| herbe sèche | 62,8 | WorldCover « herbe » ou prairies OSM jaunes en été |
+| sol nu | 23,4 | WorldCover « sol nu », chantiers et friches OSM |
+| eau douce | 5,9 | oueds, lac de Réghaïa, barrage de Douéra, bassins |
+| maquis | 4,8 | WorldCover « arbustes », broussailles et landes OSM |
+| sable | 1,2 | plages et sable OSM |
+| roche | 0,4 | roche nue et falaises OSM (8 m de part et d'autre), pentes > 38° hors forêt |
 
 ## Arbres (`arbres.json.gz`)
 
 ![Arbres placés](img/nature_arbres.png)
 
-239 906 arbres, chacun avec sa position, son espèce, sa hauteur, sa rotation et sa source :
+901 688 arbres, chacun avec sa position, son espèce, sa hauteur, sa rotation, sa source et
+sa distance à la route la plus proche :
 
 | Source | Arbres | Règle |
 |---|---|---|
-| arbres OSM | 3 553 | position exacte cartographiée |
-| rangées d'arbres OSM | 989 | un arbre tous les 8 m |
-| alignements de rue | 21 546 | tous les 9 m de chaque côté des routes, là où le NDVI d'été dépasse 0,40, hors bâtiments |
-| bois et parcs | 213 818 | grille aléatoire (7 m en forêt, 11 m ailleurs) sur les pixels d'arbres, gardée selon le NDVI ; partout dans les parcs publics, ailleurs à moins de 120 m d'une route |
+| arbres OSM | 7 836 | position exacte cartographiée |
+| rangées d'arbres OSM | 14 942 | un arbre tous les 8 m |
+| alignements de rue | 117 047 | tous les 9 m de chaque côté des routes, là où le NDVI d'été dépasse 0,40, hors bâtiments |
+| bois, parcs et jardins | 761 863 | grille aléatoire (7 m en forêt, 11 m ailleurs) sur les pixels d'arbres, gardée selon le NDVI ; partout dans les parcs publics, ailleurs à moins de 120 m d'une route |
+
+**Combien en mettre dans le jeu.** 900 000 objets, c'est sans doute trop. Par défaut,
+AlgerNatureGen garde les arbres des rues, des parcs publics et d'OSM, et ceux des bois et
+jardins privés jusqu'à **40 m d'une route** (`generateur.distance_max_m`), soit **384 929
+arbres** : ce que l'on voit en roulant. Au-delà, les forêts sont rendues par la végétation des
+carreaux de terrain du jeu (à choisir dans l'éditeur, voir plus bas). Bois et jardins privés
+selon la distance : 84 506 à 20 m, 219 456 à 40 m, 359 936 à 60 m, 685 130 à 120 m.
+
+![Forêt de Baïnem, arbres à moins de 40 m des routes](img/rendu_nature_bainem.jpg)
+
+*Forêt de Baïnem et Beni Messous, réglage par défaut : les arbres bordent les routes, l'intérieur
+des bois attend la végétation du jeu.*
+
+![Même vue avec tous les arbres](img/rendu_nature_bainem_tous.jpg)
+
+*Même vue avec les 900 000 arbres (`--distance-max tout`).*
 
 Aucun arbre dans un bâtiment ni sur une chaussée (grille de contrôle à 2 m), et 4 m au moins
 entre deux arbres. Tirage reproductible (graine fixe).
@@ -93,7 +113,8 @@ Espèce selon le lieu (proportions dans `config/nature.json`, `melanges`) :
 | forêt de colline | pin d'Alep 85 %, eucalyptus 15 % |
 | forêt de plaine ou près d'un oued | eucalyptus 70 %, pin d'Alep 30 % |
 | Jardin d'Essai du Hamma | ficus, Washingtonia, Phoenix, eucalyptus, pins |
-| parcs | pins, ficus, palmiers, eucalyptus |
+| parcs publics | pins, ficus, palmiers, eucalyptus |
+| jardins privés (villas) | ficus, pins, eucalyptus, palmiers |
 | rues du front de mer (< 350 m de la mer) | Washingtonia 60 %, Phoenix 25 %, ficus 15 % |
 | rues du centre (< 2,5 km de la place des Martyrs) | ficus 80 %, palmiers 20 % |
 | autres rues | ficus, pins, palmiers, eucalyptus |
@@ -116,17 +137,14 @@ croisés à transparence binaire. Jetons ETS2 de 12 caractères au plus : `alg_p
 
 ## Côte et mer (`cote.json`, `scripts/19_sea_models.py`)
 
-- Trait de côte : contour des terres émergées OSM, 41,9 km dans la zone, quais du port compris.
-- Falaises : 30 tronçons (falaises OSM et côte raide hors bâti).
-- Plages : 15 contours OSM.
-- Mer : 68 dalles de 1 km découpées au trait de côte, plates au niveau de la mer
-  (y = -44,49 dans le repère du jeu, car l'origine est à 44,49 m dans le relief lissé).
-  Aucune route n'est sous ce niveau (la plus basse est 1,5 m au-dessus).
+- Trait de côte : contour des terres émergées OSM, 139,7 km jusqu'à 1 km autour de la wilaya
+  (de Staoueli à Aïn Taya, quais du port compris).
+- Falaises : 35 tronçons (falaises OSM et côte raide hors bâti).
+- Plages : 81 contours OSM.
+- Mer : 432 dalles de 1 km découpées au trait de côte, plates au niveau de la mer
+  (y = -44,54 dans le repère du jeu, car l'origine est à 44,54 m dans le relief lissé).
 - Shader d'eau du jeu (`eut2.water`, vagues `/material/terrain/water/waves_lake`) : rien à fournir.
 
-![Les hauteurs à l'ouest du centre, vue vers le sud-ouest](img/rendu_nature_ouest.jpg)
-
-*Rendu Blender des données, à l'ouest du centre (vue vers le sud-ouest, la mer en haut à gauche).*
 
 ## Dans ETS2 (`tools/AlgerNatureGen`)
 
@@ -134,21 +152,23 @@ Le générateur ouvre la carte écrite par AlgerMapGen et y ajoute, sans recrée
 
 | Objet ETS2 | Nombre | Contenu |
 |---|---|---|
-| model `alg_*` | 239 906 | un arbre, à sa hauteur (échelle) et tourné au hasard |
-| model `algmer_*` | 68 | dalles de mer |
-| BezierPatch 50 m | 15 320 | terrain hors des rues et des bâtiments, relief 4 x 4 points, classe de sol |
-| terrain des routes | 11 060 côtés (sur 12 171 tronçons) | 12 à 25 m de terrain selon la classe à 15 m du bord (les côtés déjà réglés sont gardés) |
-| MapArea | 247 | mer, parcs et forêts sur la carte du jeu |
+| model `alg_*` | 384 929 (par défaut) | un arbre, à sa hauteur (échelle) et tourné au hasard |
+| model `algmer_*` | 432 | dalles de mer |
+| BezierPatch 50 m | 115 889 | terrain hors des rues et des bâtiments, relief 4 x 4 points, classe de sol |
+| terrain des routes | 59 572 côtés | 12 à 25 m de terrain selon la classe à 15 m du bord (les côtés déjà réglés sont gardés) |
+| MapArea | 721 | mer, parcs et forêts sur la carte du jeu |
 
-Testé hors du jeu le 30/12/2026 : la carte pilote d'AlgerMapGen (réseau avec carrefours, 12 171 tronçons) passe à 267 712 objets (59 Mo), se relit
-avec TruckLib, et la mer est bien à y = -44,49.
+Testé hors du jeu le 30/12/2026 sur la carte de la wilaya d'AlgerMapGen (55 321 tronçons) :
+557 000 objets au total, 172 Mo, la carte se relit avec TruckLib et la mer est à y = -44,54.
 
-`--sans arbres mer dalles bords carte` retire une partie, `--max-arbres N` limite le nombre
-d'arbres (utile pour un premier test dans l'éditeur).
+Options : `--sans arbres mer dalles bords carte` retire une partie, `--distance-max N|tout`
+change la distance des arbres de bois, `--max-arbres N` coupe après N arbres (premier test).
 
-Export SCS (`tools/scs_export/export_nature_pix.py`) : testé, 81 modèles PIX (13 arbres +
-68 dalles de mer), écorces en `eut2.dif`, feuillages en `eut2.dif.a`, mer en `eut2.water`,
-et `def/world/model.alger_nature.sii`.
+Export SCS (`tools/scs_export/export_nature_pix.py`) : testé, 445 modèles PIX (13 arbres +
+432 dalles de mer), écorces en `eut2.dif`, feuillages en `eut2.dif.a`, mer en `eut2.water`,
+et `def/world/model.alger_nature.sii`. Sans jeu de base extrait à côté du projet, l'option
+`--base-stubs` crée des fichiers vides pour que l'exporteur garde les chemins des textures
+d'eau du jeu (messages d'erreur sur ces fichiers vides, sans effet sur l'export).
 
 ## À vérifier dans l'éditeur (Windows)
 
@@ -162,8 +182,8 @@ Ce qui ne peut pas se vérifier sans le jeu :
    (`model_desc`) est à confirmer sur un fichier du jeu.
 3. **LOD des arbres** : seul le LOD0 est exporté par défaut (`--lod 1` pour l'autre) ; la façon
    de les relier en jeu reste à voir.
-4. **Charge** : 240 000 arbres, c'est beaucoup. Commencer avec `--max-arbres 20000` ou
-   réduire `distance_visible_m`, et regarder les images par seconde.
+4. **Charge** : commencer avec `--max-arbres 20000`, puis le réglage par défaut (385 000
+   arbres) et regarder les images par seconde ; ajuster `--distance-max`.
 5. **Couleurs de la carte UI** : l'indice `carte_ui` vaut 0 partout, à régler.
 6. **Hauteurs** : le relief est un modèle de surface (Copernicus), lissé à 40 m comme les
    routes ; sous les forêts il est un peu haut (les arbres comptent). Les carreaux de terrain
@@ -172,6 +192,7 @@ Ce qui ne peut pas se vérifier sans le jeu :
 ## Limites connues
 
 - Espèces : hypothèse par contexte, pas d'inventaire réel.
+- Les vergers de la Mitidja (agrumes, oliviers) sont du terrain « cultures », sans arbres.
 - Pas de carreaux de terrain dans les îlots bâtis : le sol urbain reste celui des routes et
   des bâtiments.
 - Les falaises sont repérées mais pas encore modélisées (rochers, enrochements du port).

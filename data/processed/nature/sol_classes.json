@@ -1,10 +1,10 @@
 {
- "largeur": 1551,
- "hauteur": 1189,
+ "largeur": 5518,
+ "hauteur": 2984,
  "resolution_m": 10.0,
  "coin_nord_ouest_jeu_xz": [
-  -8670.28,
-  -3109.59
+  -24820.28,
+  -5489.59
  ],
  "ordre": "lignes du nord au sud, colonnes d'ouest en est, un octet par cellule",
  "classes": {

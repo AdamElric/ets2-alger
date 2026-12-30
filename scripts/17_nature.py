@@ -116,7 +116,12 @@ def main():
 
     # Emprise lon/lat de la grille (pour lire les GeoPackages)
     bb = gpd.GeoSeries([box(G.xmin, G.ymin, G.xmax, G.ymax)], crs=UTM).to_crs("EPSG:4326").total_bounds
-    zone_utm = gpd.GeoSeries([box(*rcfg["zone_bbox"])], crs="EPSG:4326").to_crs(UTM)[0]
+    # zone du mod : limite officielle de la wilaya si elle est donnée, sinon le rectangle
+    if rcfg.get("zone_polygon"):
+        zp = pathlib.Path(args.roads_config).parent / rcfg["zone_polygon"]
+        zone_utm = unary_union(list(gpd.read_file(zp).to_crs(UTM).geometry))
+    else:
+        zone_utm = gpd.GeoSeries([box(*rcfg["zone_bbox"])], crs="EPSG:4326").to_crs(UTM)[0]
 
     # --- rasters satellite et relief
     wc = read(raw / "nature/worldcover.tif")
@@ -145,6 +150,7 @@ def main():
     land_mask = G.burn(terre.geometry).astype(bool)
     land_mask &= ~G.burn(ocean.geometry).astype(bool)
     print(f"terre {land_mask.mean() * 100:.0f} % de la grille")
+    dans_zone = G.burn([zone_utm]).astype(bool)   # arbres et terrain seulement dans la zone du mod
 
     # --- classes de base depuis WorldCover (10 m)
     cls = np.full((G.h, G.w), C["urbain"], dtype="uint8")
@@ -295,7 +301,7 @@ def main():
     n_before = len(trees)
     arbre_px = (wc == 10) | ((cls == C["jardin"]) & (ndvi_e > 0.5)) | ((cls == C["foret"]) & (ndvi_e > 0.35))
     # partout dans les parcs et jardins publics (Jardin d'Essai...), ailleurs près des routes
-    arbre_px &= land_mask & ((d_route < P["distance_visible_m"]) | m_parc | m_essai)
+    arbre_px &= land_mask & dans_zone & ((d_route < P["distance_visible_m"]) | m_parc | m_essai)
     for contexte_px, esp in (("foret", P["espacement_foret_m"]), ("autre", P["espacement_parc_m"])):
         sel = arbre_px & ((cls == C["foret"]) if contexte_px == "foret" else (cls != C["foret"]))
         # grille jitterée à l'espacement voulu
@@ -316,10 +322,18 @@ def main():
             elif cls[rr, cc] == C["foret"]:
                 ctx = "foret_plaine" if ((slope_s[rr, cc] < 6 and dem_s[rr, cc] < 60) or d_oued[rr, cc] < 150) \
                     else "foret_colline"
-            else:
+            elif m_parc[rr, cc]:
                 ctx = "parc"
+            else:
+                ctx = "jardin_prive"
             trees.append([x, y, None, ctx, "satellite"])
     n_sat = len(trees) - n_before
+
+    # --- hors de la zone du mod : rien
+    if trees:
+        r_, c_ = G.idx(np.array([t[0] for t in trees]), np.array([t[1] for t in trees]))
+        ok = dans_zone[r_, c_] & land_mask[r_, c_]
+        trees = [t for t, k in zip(trees, ok) if k]
 
     # --- dédoublonnage (distance minimale) et espèces
     dmin = P["distance_min_entre_arbres_m"]
@@ -367,6 +381,7 @@ def main():
         idx = np.nonzero(ctxs == ctx)[0]
         esp_of[idx] = tirer(ctx, len(idx))
     nd = ndvi_e[r_, c_]
+    dr = d_route[r_, c_]
     zalt = np.array([t[2] if t[2] is not None else np.nan for t in trees], dtype=float)
     zalt = np.where(np.isnan(zalt), G.sample(dem_s, tx, ty), zalt)
 
@@ -380,11 +395,13 @@ def main():
         nvar = especes[e]["variantes"]
         var = min(int(u * nvar), nvar - 1)
         out_trees.append({"p": to_game(tx[i], ty[i], zalt[i]), "e": e, "v": var, "h": round(float(h), 1),
-                          "r": round(float(RNG.uniform(0, 360)), 0), "s": t[4], "c": t[3]})
+                          "r": round(float(RNG.uniform(0, 360)), 0), "s": t[4], "c": t[3],
+                          "d": int(dr[i])})
         counts[str(e)] = counts.get(str(e), 0) + 1
     with gzip.open(out / "arbres.json.gz", "wt", encoding="utf-8") as f:
         json.dump({"meta": {**meta, "doc": "p = [x, y, z] jeu ; e = espèce (config/nature.json) ; "
-                            "v = variante ; h = hauteur (m) ; r = rotation (degrés) ; s = source ; c = contexte"},
+                            "v = variante ; h = hauteur (m) ; r = rotation (degrés) ; s = source ; c = contexte ; "
+                            "d = distance à la route la plus proche (m, à 10 m près)"},
                    "arbres": out_trees}, f, ensure_ascii=False)
     print(f"arbres : {len(out_trees)} (OSM {n_osm}, rues {n_rue}, satellite {n_sat} avant dédoublonnage) {counts}")
 
@@ -399,7 +416,7 @@ def main():
     for i in range(0, G.h - k10 + 1, k10):
         for j in range(0, G.w - k10 + 1, k10):
             blk = cls[i:i + k10, j:j + k10]
-            nat = np.isin(blk, nat_codes)
+            nat = np.isin(blk, nat_codes) & dans_zone[i:i + k10, j:j + k10]
             if nat.mean() < D["part_naturelle_min"]:
                 continue
             i2, j2 = i * 5, j * 5
@@ -429,7 +446,9 @@ def main():
     trait = terre_z.boundary.difference(zone_g.exterior.buffer(1))
     trait = trait.simplify(2.0)
     lignes = [trait] if isinstance(trait, LineString) else list(getattr(trait, "geoms", []))
-    lignes = [g for g in lignes if g.length > 30]
+    zone_cote = zone_utm.buffer(1000)
+    lignes = [g for g in (l.intersection(zone_cote) for l in lignes) for g in getattr(g, "geoms", [g])
+              if g.geom_type == "LineString" and g.length > 30]
     # falaises : falaises OSM + côte raide hors bâti (pente lissée du relief à moins de 80 m du rivage)
     cotes = []
     falaise_segments = []
@@ -515,11 +534,13 @@ def main():
            "classes": C}
     json.dump(hdr, open(out / "sol_classes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-    zone_m = G.burn([zone_utm]).astype(bool)
+    zone_m = dans_zone | ~land_mask   # terres de la zone + mer de la grille
     stats = {"surface_zone_km2": round(zone_m.sum() * G.res ** 2 / 1e6, 1),
+             "terres_zone_km2": round(float((dans_zone & land_mask).sum() * G.res ** 2 / 1e6), 1),
              "classes_km2": {k: round(float(((cls == v) & zone_m).sum() * G.res ** 2 / 1e6), 2) for k, v in C.items()},
              "arbres": len(out_trees), "arbres_par_espece": counts,
              "arbres_par_source": {s: sum(1 for t in out_trees if t["s"] == s) for s in ("osm_arbre", "osm_rangee", "rue_ndvi", "satellite")},
+             "arbres_hors_parcs_par_distance_route": {f"<= {k} m": sum(1 for t in out_trees if t["s"] == "satellite" and t["c"] not in ("parc", "jardin_essai") and t["d"] <= k) for k in (20, 40, 60, 90, 120)},
              "dalles_terrain": len(patches), "dalles_mer": len(dalles_mer),
              "trait_de_cote_km": round(sum(g.length for g in lignes) / 1000, 1),
              "falaises": len(falaises_out), "plages": len(plages_out), "niveau_mer_y_jeu": sea_y,
@@ -528,10 +549,10 @@ def main():
 
     if args.preview:
         preview(pathlib.Path(args.preview), cfg, cls, G, out_trees, ox, oy, scale, lignes, falaise_segments,
-                roads_gpkg, dalles=patches)
+                roads_gpkg, dalles=patches, zone=zone_utm)
 
 
-def preview(dst, cfg, cls, G, trees, ox, oy, scale, lignes, falaises, roads, dalles):
+def preview(dst, cfg, cls, G, trees, ox, oy, scale, lignes, falaises, roads, dalles, zone=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -544,16 +565,18 @@ def preview(dst, cfg, cls, G, trees, ox, oy, scale, lignes, falaises, roads, dal
         cols[v["code"]] = v["couleur"]
     cmap = ListedColormap(cols)
     ext = [G.xmin, G.xmax, G.ymin, G.ymax]
-    fig, ax = plt.subplots(figsize=(16, 12.5))
+    fig, ax = plt.subplots(figsize=(18, 18 * (G.ymax - G.ymin) / (G.xmax - G.xmin) + 1))
     ax.imshow(cls, cmap=cmap, vmin=0, vmax=255, extent=ext, interpolation="nearest")
     for g in lignes:
         ax.plot(*g.xy, color="white", lw=0.8)
     for g in falaises:
         ax.plot(*g.xy, color="#ff3030", lw=2)
-    roads.plot(ax=ax, color="#333333", lw=0.4)
+    roads.plot(ax=ax, color="#333333", lw=0.3)
+    for z in getattr(zone, "geoms", [zone]) if zone is not None else []:
+        ax.plot(*z.exterior.xy, color="black", lw=1.2, ls="--")
     ax.legend(handles=[Patch(color=v["couleur"], label=k.replace("_", " ")) for k, v in classes.items()]
               + [Patch(color="#ff3030", label="falaise")], loc="lower left", fontsize=11, framealpha=0.9)
-    ax.set_title("Classes de sol de la zone pilote (WorldCover 10 m + Sentinel-2 + OSM)", fontsize=14)
+    ax.set_title("Classes de sol (WorldCover 10 m + Sentinel-2 + OSM) ; tirets : limite de la wilaya", fontsize=14)
     ax.set_xlim(G.xmin, G.xmax)
     ax.set_ylim(G.ymin, G.ymax)
     ax.set_axis_off()
@@ -563,17 +586,18 @@ def preview(dst, cfg, cls, G, trees, ox, oy, scale, lignes, falaises, roads, dal
 
     couleurs = {"pin_alep": "#1f5f2a", "eucalyptus": "#7fa65a", "washingtonia": "#e07b00",
                 "phoenix": "#c23b22", "ficus": "#2f7fd0"}
-    fig, axs = plt.subplots(1, 2, figsize=(22, 10.5))
-    for ax, (cx, cy, half) in zip(axs, ((ox, oy - 1500, 7000), (ox + 1300, oy - 4000, 1100))):
+    fig, axs = plt.subplots(2, 1, figsize=(18, 21))
+    full = ((G.xmin + G.xmax) / 2, (G.ymin + G.ymax) / 2, (G.xmax - G.xmin) / 2)
+    for ax, (cx, cy, half) in zip(axs, (full, (ox + 1300, oy - 4000, 1100))):
         ax.imshow(cls, cmap=cmap, vmin=0, vmax=255, extent=ext, interpolation="nearest", alpha=0.45)
         roads.plot(ax=ax, color="#555555", lw=0.6)
         for e, c in couleurs.items():
             pts = np.array([[t["p"][0] / scale + ox, oy - t["p"][2] / scale] for t in trees if t["e"] == e])
             if len(pts):
-                ax.scatter(pts[:, 0], pts[:, 1], s=0.6 if half > 2000 else 5, color=c,
+                ax.scatter(pts[:, 0], pts[:, 1], s=0.05 if half > 2000 else 5, color=c,
                            label=f"{cfg['especes'][e]['nom']} ({len(pts)})")
         ax.set_xlim(cx - half, cx + half)
-        ax.set_ylim(cy - half * 0.75, cy + half * 0.75)
+        ax.set_ylim(cy - half * 0.75, cy + half * 0.75) if half < 2000 else ax.set_ylim(G.ymin, G.ymax)
         ax.set_axis_off()
     axs[0].legend(loc="lower left", fontsize=11, markerscale=12, framealpha=0.9)
     axs[0].set_title(f"{len(trees)} arbres placés", fontsize=14)

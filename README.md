@@ -20,7 +20,7 @@ dans l'éditeur de cartes officiel du jeu.
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
 | Façades procédurales de tous les bâtiments + 5 bâtiments repères | fait, scripts `09` et `10`, voir [docs/facades.md](docs/facades.md) |
 | Textures procédurales, LOD1/LOD2, script d'export SCS | fait, scripts `11` et `13`, `tools/scs_export`, voir [docs/export-ets2.md](docs/export-ets2.md) |
-| Nature : classes de sol, 240 000 arbres par espèce, 13 modèles d'arbres, côte et mer, générateur ETS2 | fait, scripts `16` à `19`, `tools/AlgerNatureGen`, voir [docs/nature.md](docs/nature.md) |
+| Nature de toute la wilaya : classes de sol, 900 000 arbres par espèce (385 000 gardés par défaut), 13 modèles d'arbres, côte et mer, générateur ETS2 | fait, scripts `16` à `19`, `tools/AlgerNatureGen`, voir [docs/nature.md](docs/nature.md) |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
@@ -63,7 +63,7 @@ python scripts/20_quartiers.py           # commune et profil de quartier de chaq
 Nature (sol, arbres, côte, mer), voir [docs/nature.md](docs/nature.md) :
 
 ```bash
-python scripts/01_extract_overture.py --only land landuse landcover water
+python scripts/01_extract_overture.py --bbox 2.78 36.56 3.40 36.84 --only land landuse landcover water
 python scripts/16_nature_sources.py     # WorldCover 10 m + Sentinel-2 2025 -> data/raw/nature/
 python scripts/17_nature.py --preview docs/img   # classes, arbres, terrain, côte -> data/processed/nature/
 python scripts/18_tree_models.py        # 13 modèles d'arbres .glb

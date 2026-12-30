@@ -33,6 +33,8 @@ ap.add_argument("--lens", type=float, default=32)
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--size", nargs=2, type=int, default=[1800, 1000])
 ap.add_argument("--max-trees", type=int, default=60000)
+ap.add_argument("--distance-max", default=None,
+                help="comme AlgerNatureGen (défaut : generateur.distance_max_m de la config ; 'tout' = tous)")
 a = ap.parse_args(argv)
 
 ROOT = pathlib.Path(".")
@@ -192,8 +194,12 @@ for name, info in idx.items():
         coll.objects.link(o)
     lib[info["jeton"]] = (coll, info["hauteur_nominale_m"])
 trees = json.load(gzip.open(nat / "arbres.json.gz"))["arbres"]
+dmax = a.distance_max if a.distance_max is not None else cfg.get("generateur", {}).get("distance_max_m")
+dmax = None if dmax in (None, "tout") else float(dmax)
 n = 0
 for t in trees:
+    if dmax is not None and t["s"] == "satellite" and t["c"] not in ("parc", "jardin_essai") and t["d"] > dmax:
+        continue
     x, y, z = t["p"]
     if math.hypot(x - tx, z - tz) > R:
         continue

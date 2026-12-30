@@ -10,7 +10,10 @@
 //
 // Usage :
 //   dotnet run --project tools/AlgerNatureGen -- <carte.mbd> <data/processed/nature> <config/nature.json>
-//       [--sans arbres|mer|dalles|bords|carte ...] [--max-arbres N] [--sortie <dossier map> <nom>]
+//       [--sans arbres|mer|dalles|bords|carte ...] [--max-arbres N] [--distance-max N|tout]
+//       [--sortie <dossier map> <nom>]
+// --distance-max : arbres de bois et de jardins privés gardés jusqu'à N m d'une route (défaut :
+// generateur.distance_max_m de la config) ; ceux des rues, des parcs publics et d'OSM restent.
 // Par défaut la carte est réécrite à sa place. Ensuite, dans l'éditeur : Map > Recompute map.
 
 using System.IO.Compression;
@@ -31,11 +34,15 @@ using var cfgDoc = JsonDocument.Parse(File.ReadAllText(args[2]));
 var cfg = cfgDoc.RootElement;
 var skip = new HashSet<string>();
 int maxTrees = int.MaxValue;
+float? maxDist = null;
+if (cfg.TryGetProperty("generateur", out var gen) && gen.TryGetProperty("distance_max_m", out var dm)
+    && dm.ValueKind == JsonValueKind.Number) maxDist = dm.GetSingle();
 string outDir = Path.GetDirectoryName(mbd)!, outName = Path.GetFileNameWithoutExtension(mbd);
 for (int i = 3; i < args.Length; i++)
 {
     if (args[i] == "--sans") { while (i + 1 < args.Length && !args[i + 1].StartsWith("--")) skip.Add(args[++i]); }
     else if (args[i] == "--max-arbres") maxTrees = int.Parse(args[++i]);
+    else if (args[i] == "--distance-max") { var v = args[++i]; maxDist = v == "tout" ? null : float.Parse(v); }
     else if (args[i] == "--sortie") { outDir = args[++i]; outName = args[++i]; }
 }
 
@@ -74,10 +81,13 @@ if (!skip.Contains("arbres"))
                 nominal[m.Value.GetProperty("jeton").GetString()!] = m.Value.GetProperty("hauteur_nominale_m").GetSingle();
     var especes = cfg.GetProperty("especes");
     using var trees = ReadJson(Path.Combine(natDir, "arbres.json.gz"));
-    int n = 0;
+    int n = 0, nSkip = 0;
     foreach (var t in trees.RootElement.GetProperty("arbres").EnumerateArray())
     {
         if (n >= maxTrees) break;
+        if (maxDist is float md && t.GetProperty("s").GetString() == "satellite"
+            && t.GetProperty("c").GetString() is not ("parc" or "jardin_essai")
+            && t.GetProperty("d").GetSingle() > md) { nSkip++; continue; }
         var e = t.GetProperty("e").GetString()!;
         var token = especes.GetProperty(e).GetProperty("modele").GetString() + t.GetProperty("v").GetInt32();
         var model = Model.Add(map, V(t.GetProperty("p")), token, "default", "default");
@@ -86,7 +96,7 @@ if (!skip.Contains("arbres"))
         model.Node.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, t.GetProperty("r").GetSingle() * MathF.PI / 180f);
         n++;
     }
-    Console.WriteLine($"{n} arbres");
+    Console.WriteLine($"{n} arbres ({nSkip} laissés de côté au-delà de {maxDist} m d'une route)");
 }
 
 using var cote = ReadJson(Path.Combine(natDir, "cote.json"));

@@ -179,6 +179,13 @@
       "eucalyptus": 0.6,
       "pin_alep": 0.3,
       "phoenix": 0.1
+    },
+    "jardin_prive": {
+      "ficus": 0.3,
+      "pin_alep": 0.25,
+      "washingtonia": 0.15,
+      "phoenix": 0.1,
+      "eucalyptus": 0.2
     }
   },
   "placement": {
@@ -231,5 +238,9 @@
     "mer": 0,
     "parc": 0,
     "foret": 0
+  },
+  "generateur": {
+    "_doc": "Choix par défaut d'AlgerNatureGen (remplaçables en ligne de commande). distance_max_m : arbres de bois et de jardins privés gardés jusqu'à cette distance d'une route ; ceux des parcs publics, des rues et d'OSM sont toujours gardés. null = tous.",
+    "distance_max_m": 40
   }
 }
