@@ -50,7 +50,11 @@ Birtouta reconstituée à partir de sa daïra, absente comme commune dans les do
 
 - **Bâtiments** : les façades (480 047 bâtiments) sont en .glb ; il faut les exporter en PIX puis les
   convertir (24 Go en détail, 418 Mo en LOD). Prochaine étape, en commençant par les LOD.
-- **Nature** : faite par AlgerNatureGen, que le script lance s'il est présent (après fusion de la PR).
+- **Nature** : intégrée. Le script lance AlgerNatureGen après AlgerMapGen (sol, arbres, côte, mer),
+  convertit ses modèles (`assets/pix_nature`) et ajoute `def/world/model.alger_nature.sii`.
+  Options : `-MaxArbres 20000` pour un premier essai léger, `-DistanceMax N`, `-SansNature`.
+  Testé ici sur la carte complète (routes, sites, panneaux) avec 2 000 arbres : 432 dalles de mer,
+  115 889 carreaux de terrain, 64 364 bords de route réglés.
 
 ## À vérifier en jeu (rien n'a pu être testé avec le vrai jeu ici)
 

@@ -1,0 +1,108 @@
+# Look Names:
+#	default
+#
+# Variant Names:
+#	default
+#
+Header {
+    FormatVersion: 1
+    Source: "Blender 5.1.2 (hash: ec6e62d40fa9), SCS Blender Tools: 2.4.aeadde03.9"
+    Type: "Trait"
+    Name: "algmer_5229"
+}
+Global {
+    LookCount: 1
+    VariantCount: 1
+    PartCount: 1
+    MaterialCount: 1
+}
+Look {
+    Name: "default"
+    Material {
+        Alias: "mer"
+        Effect: "eut2.water"
+        Flags: 0
+        AttributeCount: 11
+        TextureCount: 3
+        Attribute {
+            Format: FLOAT3
+            Tag: "diffuse"
+            Value: ( 1.0 1.0 1.0 )
+        }
+        Attribute {
+            Format: FLOAT3
+            Tag: "specular"
+            Value: ( 0.4000000059604645 0.4399999976158142 0.47999998927116394 )
+        }
+        Attribute {
+            Format: FLOAT
+            Tag: "shininess"
+            Value: ( 10.0 )
+        }
+        Attribute {
+            Format: FLOAT3
+            Tag: "env_factor"
+            Value: ( 1.0 1.0 1.0 )
+        }
+        Attribute {
+            Format: FLOAT2
+            Tag: "fresnel"
+            Value: ( 0.20000000298023224 0.8999999761581421 )
+        }
+        Attribute {
+            Format: FLOAT3
+            Tag: "aux[0]"
+            Value: ( 100.0 200.0 2.0 )
+        }
+        Attribute {
+            Format: FLOAT3
+            Tag: "aux[1]"
+            Value: ( 0.18799999356269836 0.3019999861717224 0.4000000059604645 )
+        }
+        Attribute {
+            Format: FLOAT3
+            Tag: "aux[2]"
+            Value: ( 0.18799999356269836 0.3019999861717224 0.4000000059604645 )
+        }
+        Attribute {
+            Format: FLOAT4
+            Tag: "aux[3]"
+            Value: ( 0.0 0.10000000149011612 1.0 1.0 )
+        }
+        Attribute {
+            Format: FLOAT4
+            Tag: "aux[4]"
+            Value: ( 20.0 0.05000000074505806 2.0 2.0 )
+        }
+        Attribute {
+            Format: FLOAT
+            Tag: "aux[5]"
+            Value: ( 0.0 )
+        }
+        Texture {
+            Tag: "texture[0]:texture_layer0"
+            Value: "/material/terrain/water/waves_lake"
+        }
+        Texture {
+            Tag: "texture[1]:texture_layer1"
+            Value: "/material/terrain/water/waves_lake"
+        }
+        Texture {
+            Tag: "texture[2]:texture_reflection"
+            Value: "/material/environment/generic_reflection"
+        }
+    }
+}
+Variant {
+    Name: "default"
+    Part {
+        Name: "defaultpart"
+        AttributeCount: 1
+        Attribute {
+            Format: INT
+            Tag: "visible"
+            Value: ( 1 )
+        }
+    }
+}
+

@@ -25,6 +25,7 @@ ap.add_argument("--map-name", default="alger")
 ap.add_argument("--defs", required=True)
 ap.add_argument("--panneaux", default=None)
 ap.add_argument("--modeles", nargs="*", default=[])
+ap.add_argument("--def-world", nargs="*", default=[], help="autres définitions à mettre dans def/world/ (ex. model.alger_nature.sii)")
 ap.add_argument("--version", default="0.1")
 ap.add_argument("--out", default="alger.scs")
 ap.add_argument("--dossier", default=None, help="écrit aussi le mod décompressé ici (pour le dossier mod/ en test)")
@@ -50,6 +51,8 @@ if args.panneaux:
     ico = pathlib.Path(args.panneaux) / "icon.jpg"
     if ico.exists():
         files["icon.jpg"] = ico
+for f in args.def_world:
+    files[f"def/world/{pathlib.Path(f).name}"] = pathlib.Path(f)
 for d in args.modeles:
     add_tree(d, "")
 manifest = f'''SiiNunit

@@ -1,0 +1,75 @@
+Header {
+    FormatVersion: 5
+    Source: "Blender 5.1.2 (hash: ec6e62d40fa9), SCS Blender Tools: 2.4.aeadde03.9"
+    Type: "Model"
+    Name: "algmer_5028"
+}
+Global {
+    VertexCount: 4
+    TriangleCount: 2
+    MaterialCount: 1
+    PieceCount: 1
+    PartCount: 1
+    BoneCount: 0
+    LocatorCount: 0
+    Skeleton: "algmer_5028.pis"
+    PieceSkinCount: 0
+}
+Material {
+    Index: 0
+    Alias: "mer"
+    Effect: "eut2.water"
+}
+Piece {
+    Index: 0
+    Material: 0
+    VertexCount: 4
+    TriangleCount: 2
+    StreamCount: 4
+    Stream {
+        Format: FLOAT3
+        Tag: "_POSITION"
+        0    ( &c3fa0000  &381e54a1  &c3fa0000 )
+        1    ( &c3fa0000  &b81e54a1  &43fa0000 )
+        2    ( &43fa0000  &b81e54a1  &43fa0000 )
+        3    ( &43fa0000  &381e54a1  &c3fa0000 )
+    }
+    Stream {
+        Format: FLOAT3
+        Tag: "_NORMAL"
+        0    ( &00000000  &3f800000  &33a22169 )
+        1    ( &00000000  &3f800000  &33a22169 )
+        2    ( &00000000  &3f800000  &33a22169 )
+        3    ( &00000000  &3f800000  &33a22169 )
+    }
+    Stream {
+        Format: FLOAT2
+        Tag: "_UV0"
+        AliasCount: 1
+        Aliases: "_TEXCOORD0"
+        0    ( &00000000  &00000000 )
+        1    ( &00000000  &00000000 )
+        2    ( &00000000  &00000000 )
+        3    ( &00000000  &00000000 )
+    }
+    Stream {
+        Format: FLOAT4
+        Tag: "_RGBA"
+        0    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        1    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        2    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        3    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+    }
+    Triangles {
+        0    ( 2     1     0     )
+        1    ( 2     0     3     )
+    }
+}
+Part {
+    Name: "defaultpart"
+    PieceCount: 1
+    LocatorCount: 0
+    Pieces: 0
+    Locators:
+}
+

@@ -1,0 +1,118 @@
+Header {
+    FormatVersion: 5
+    Source: "Blender 5.1.2 (hash: ec6e62d40fa9), SCS Blender Tools: 2.4.aeadde03.9"
+    Type: "Model"
+    Name: "algmer_2920"
+}
+Global {
+    VertexCount: 13
+    TriangleCount: 9
+    MaterialCount: 1
+    PieceCount: 1
+    PartCount: 1
+    BoneCount: 0
+    LocatorCount: 0
+    Skeleton: "algmer_2920.pis"
+    PieceSkinCount: 0
+}
+Material {
+    Index: 0
+    Alias: "mer"
+    Effect: "eut2.water"
+}
+Piece {
+    Index: 0
+    Material: 0
+    VertexCount: 13
+    TriangleCount: 9
+    StreamCount: 4
+    Stream {
+        Format: FLOAT3
+        Tag: "_POSITION"
+        0    ( &c3e0f70a  &b814bf97  &43eadeb8 )
+        1    ( &c3dab47b  &b81e54a1  &43fa0000 )
+        2    ( &43fa0000  &b81e54a1  &43fa0000 )
+        3    ( &c3e94f5c  &b80c229e  &43dd451f )
+        4    ( &c3ee6148  &b8086fc6  &43d76e14 )
+        5    ( &c3fa0000  &b801d8ce  &43cd0666 )
+        6    ( &c3fa0000  &381e54a1  &c3fa0000 )
+        7    ( &43fa0000  &381e54a1  &c3fa0000 )
+        8    ( &c3f2f0a4  &b81385df  &43e8ef5c )
+        9    ( &c3fa0000  &b80e4eba  &43e0b333 )
+        10   ( &c3fa0000  &b81e54a1  &43fa0000 )
+        11   ( &c3ebfae1  &b81b5a9d  &43f54ccd )
+        12   ( &c3f1a000  &b81e54a1  &43fa0000 )
+    }
+    Stream {
+        Format: FLOAT3
+        Tag: "_NORMAL"
+        0    ( &00000000  &3f800000  &33a22169 )
+        1    ( &00000000  &3f800000  &33a22169 )
+        2    ( &00000000  &3f800000  &33a22169 )
+        3    ( &00000000  &3f800000  &33a22169 )
+        4    ( &00000000  &3f800000  &33a22169 )
+        5    ( &00000000  &3f800000  &33a22169 )
+        6    ( &00000000  &3f800000  &33a22169 )
+        7    ( &00000000  &3f800000  &33a22169 )
+        8    ( &00000000  &3f800000  &33a22169 )
+        9    ( &00000000  &3f800000  &33a22169 )
+        10   ( &00000000  &3f800000  &33a22169 )
+        11   ( &00000000  &3f800000  &33a22169 )
+        12   ( &00000000  &3f800000  &33a22169 )
+    }
+    Stream {
+        Format: FLOAT2
+        Tag: "_UV0"
+        AliasCount: 1
+        Aliases: "_TEXCOORD0"
+        0    ( &00000000  &00000000 )
+        1    ( &00000000  &00000000 )
+        2    ( &00000000  &00000000 )
+        3    ( &00000000  &00000000 )
+        4    ( &00000000  &00000000 )
+        5    ( &00000000  &00000000 )
+        6    ( &00000000  &00000000 )
+        7    ( &00000000  &00000000 )
+        8    ( &00000000  &00000000 )
+        9    ( &00000000  &00000000 )
+        10   ( &00000000  &00000000 )
+        11   ( &00000000  &00000000 )
+        12   ( &00000000  &00000000 )
+    }
+    Stream {
+        Format: FLOAT4
+        Tag: "_RGBA"
+        0    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        1    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        2    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        3    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        4    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        5    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        6    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        7    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        8    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        9    ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        10   ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        11   ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+        12   ( &3f7ff780  &3f7ff780  &3f7ff780  &3f7ff780 )
+    }
+    Triangles {
+        0    ( 2     1     0     )
+        1    ( 2     0     3     )
+        2    ( 2     3     4     )
+        3    ( 2     4     5     )
+        4    ( 2     5     6     )
+        5    ( 2     6     7     )
+        6    ( 10    9     8     )
+        7    ( 10    8     11    )
+        8    ( 10    11    12    )
+    }
+}
+Part {
+    Name: "defaultpart"
+    PieceCount: 1
+    LocatorCount: 0
+    Pieces: 0
+    Locators:
+}
+

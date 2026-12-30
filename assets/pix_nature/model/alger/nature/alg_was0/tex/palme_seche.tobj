@@ -1,0 +1,4 @@
+map	2d	palme_seche.tga
+addr
+		clamp_to_edge
+		repeat
