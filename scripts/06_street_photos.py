@@ -19,6 +19,7 @@ import json
 import math
 import time
 import pathlib
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -47,7 +48,7 @@ def get_json(url, params=None, pause=2.0):
         if key.exists():
             return json.loads(key.read_text(encoding="utf-8"))
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    for attempt in range(6):
+    for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = json.load(r)
@@ -66,19 +67,22 @@ def get_json(url, params=None, pause=2.0):
         except Exception as e:  # coupure réseau
             print(f"  nouvel essai dans 10 s ({e})")
             time.sleep(10)
-    raise RuntimeError(url)
+    print(f"  abandon (relancer le script plus tard reprend ici) : {url[:120]}")
+    return None
 
 
 def commons_photos(bbox, tile=0.02):
     """Fichiers géolocalisés par dalles (gsbbox), puis métadonnées par lots de 50."""
     xmin, ymin, xmax, ymax = bbox
     titles = {}
-    for x in np.arange(xmin, xmax, tile):
-        for y in np.arange(ymin, ymax, tile):
+    for x in np.arange(xmin, xmax - 1e-6, tile):
+        for y in np.arange(ymin, ymax - 1e-6, tile):
             d = get_json(COMMONS, {"action": "query", "list": "geosearch",
                                    "gsbbox": f"{min(y + tile, ymax):.4f}|{x:.4f}|{y:.4f}|{min(x + tile, xmax):.4f}",
                                    "gsnamespace": 6, "gslimit": 500, "format": "json",
                                    "maxlag": 5})
+            if d is None:
+                continue
             hits = d.get("query", {}).get("geosearch", [])
             if len(hits) == 500:
                 print(f"  dalle {x:.2f},{y:.2f} pleine (500) : réduire --tile pour tout avoir")
@@ -93,6 +97,8 @@ def commons_photos(bbox, tile=0.02):
                                "iiextmetadatafilter": "LicenseShortName|Artist|DateTimeOriginal",
                                "iiurlwidth": 640,
                                "format": "json", "maxlag": 5})
+        if d is None:
+            continue
         for p in d.get("query", {}).get("pages", {}).values():
             ii = (p.get("imageinfo") or [{}])[0]
             if not ii.get("mime", "").startswith("image/"):
@@ -119,19 +125,23 @@ def strip_html(s):
 def panoramax_photos(bbox, tile=0.02):
     xmin, ymin, xmax, ymax = bbox
     out, seen = [], set()
-    for x in np.arange(xmin, xmax, tile):
-        for y in np.arange(ymin, ymax, tile):
+    for x in np.arange(xmin, xmax - 1e-6, tile):
+        for y in np.arange(ymin, ymax - 1e-6, tile):
             url = PANORAMAX + "?" + urllib.parse.urlencode(
                 {"bbox": f"{x:.4f},{y:.4f},{min(x + tile, xmax):.4f},{min(y + tile, ymax):.4f}",
                  "limit": 1000})
             while url:
                 d = get_json(url, pause=0.5)
+                if d is None:
+                    break
                 for f in d.get("features", []):
                     if f["id"] in seen:
                         continue
                     seen.add(f["id"])
                     props = f.get("properties", {})
                     lic = next((l.get("title") for l in f.get("links", []) if l.get("rel") == "license"), None)
+                    m = re.search(r"\(([^)]+)\)", lic or "")
+                    lic = m.group(1).replace("-", " ").replace("CC BY SA", "CC BY-SA") if m else lic
                     assets = f.get("assets", {})
                     lon, lat = f["geometry"]["coordinates"][:2]
                     out.append({"source": "panoramax", "title": f["id"],
@@ -161,7 +171,7 @@ def main():
     cfg = json.load(open(args.config, encoding="utf-8"))
     bbox = cfg["zone_bbox"]
 
-    photos = commons_photos(bbox) + panoramax_photos(bbox)
+    photos = panoramax_photos(bbox) + commons_photos(bbox)
     gdf = gpd.GeoDataFrame(photos, crs="EPSG:4326").to_crs(UTM)
 
     b = gpd.read_file(args.buildings)[["id", "type", "street", "geometry"]]

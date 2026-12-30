@@ -16,7 +16,8 @@
 
 ## Phase 2 : la ville
 - [x] Emprises typées, hauteurs estimées, maquette blanche 3D ([batiments.md](batiments.md))
-- [ ] Catalogue de photos de rue libres par rue et par bâtiment
+- [x] Catalogue de photos de rue libres par rue et par bâtiment (2 133 photos)
+- [ ] Ajouter Mapillary (clé d'API gratuite) pour couvrir les rues sans photo
 - [ ] Bâtiments : gabarits par quartier (Casbah, centre haussmannien, cités, villas) depuis les
       emprises OSM ; hauteurs depuis `num_floors`
 - [ ] Terrain et végétation depuis l'occupation du sol

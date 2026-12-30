@@ -14,7 +14,7 @@ dans l'éditeur de cartes officiel du jeu.
 | Réseau routier pilote (centre d'Alger, 473 km de routes, autoroute à tertiaire) | fait, script `03` |
 | Génération automatique d'une carte `.mbd` (routes seules) avec TruckLib | fait, `tools/AlgerMapGen` |
 | Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
-| Photos de rue libres rattachées aux bâtiments (Commons, Panoramax) | en cours, script `06` |
+| Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
 | Ouverture dans l'éditeur ETS2, carrefours (prefabs), décor, villes, dépôts | à faire, sous Windows |
 
 Détails : [docs/feuille-de-route.md](docs/feuille-de-route.md).
@@ -45,6 +45,7 @@ Bâtiments :
 python scripts/05_build_buildings.py    # emprises typées -> data/processed/buildings_game.*
 python scripts/06_street_photos.py      # photos libres -> data/processed/photos.geojson
 python scripts/07_massing_models.py     # maquette 3D .glb -> data/processed/massing/
+python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
 ``` Voir [docs/pipeline.md](docs/pipeline.md).
 
 ## Organisation du dépôt

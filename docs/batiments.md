@@ -48,6 +48,15 @@ Zone pilote : **90 568 bâtiments**.
 | Panoramax | photos de rue en séquences, avec cap | CC BY-SA 4.0 | référence de façade rue par rue |
 | Mapillary | grosse couverture de rue | CC BY-SA 4.0 | à ajouter, demande une clé d'API gratuite |
 
+Résultat du pilote (30/12/2026) : **2 133 photos libres** (2 130 Commons, dont des imports
+Mapillary et Panoramio ; Panoramax n'a que 3 photos à Alger), 1 948 rattachées à un bâtiment,
+244 rues documentées. Licences : CC BY-SA 4.0 (1 693), CC BY 3.0 (127), CC BY-SA 3.0 (101),
+CC BY 2.0 (71), CC BY 4.0 (65), domaine public (50), autres. Voir le
+[catalogue par rue](catalogue_photos.md). Deux dalles du centre ont atteint le plafond de 500
+réponses de Commons : relancer avec des dalles plus petites en récupérera davantage. Commons
+limite fortement le débit depuis un serveur partagé ; depuis un PC, le script va plus vite
+et reprend là où il s'est arrêté (cache dans `data/raw/photo_cache`).
+
 Chaque photo est rattachée au bâtiment le plus proche (< 40 m) et à sa rue. Le fichier
 `photos_par_rue.csv` dit quelles rues sont bien documentées, donc par où commencer.
 
