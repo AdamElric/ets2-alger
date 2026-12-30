@@ -32,6 +32,8 @@ ap.add_argument("--lens", type=float, default=35)
 ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--size", nargs=2, type=int, default=[1600, 900])
 ap.add_argument("--cam-xz", nargs=2, type=float, default=None, help="caméra à ce point (coord. jeu), à --cam-height au-dessus du sol local")
+ap.add_argument("--target-y", type=float, default=None, help="altitude absolue visée (coord. jeu Y)")
+ap.add_argument("--cam-y", type=float, default=None, help="altitude absolue de la caméra (coord. jeu Y)")
 ap.add_argument("--no-ground", action="store_true", help="pas de sol plat (fournir un terrain .glb)")
 ap.add_argument("--textures", default=None, help="dossier de scripts/11_textures.py (textures.json)")
 a = ap.parse_args(argv)
@@ -78,6 +80,7 @@ for o in bpy.data.objects:
                 zs.append(w.z)
 gz = min(zs) + 3.0 if zs else 0  # les murs descendent 3 m sous le sol
 tz = gz + a.target_h if a.target_h is not None else gz
+if a.target_y is not None: tz = a.target_y
 
 # sol
 if not a.no_ground:
@@ -108,6 +111,41 @@ if a.roads:
             faces.append((i, i + 1, i + 2, i + 3))
     me = bpy.data.meshes.new("routes"); me.from_pydata(verts, [], faces)
     ob = bpy.data.objects.new("routes", me); sc.collection.objects.link(ob); me.materials.append(rm)
+    # marquage au sol : axe en tirets (3 m / 7 m) et lignes de rive continues
+    mm = bpy.data.materials.new("marquage"); mm.use_nodes = True
+    mm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.85, 0.85, 0.82, 1)
+    mv, mf = [], []
+    def bande(p0, p1, off, larg):
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        L = math.hypot(dx, dy) or 1
+        ux, uy = dx / L, dy / L; nx, ny = -uy, ux
+        i = len(mv)
+        for (p, o) in ((p0, off - larg / 2), (p0, off + larg / 2), (p1, off + larg / 2), (p1, off - larg / 2)):
+            mv.append((p[0] + nx * o, p[1] + ny * o, p[2] + 0.28))
+        mf.append((i, i + 1, i + 2, i + 3))
+    for r in data["roads"]:
+        if r["class"] in ("track", "path", "footway", "service", "pedestrian", "steps", "cycleway"):
+            continue
+        pts = [(p[0], -p[2], p[1]) for p in r["points"]]
+        if min(math.dist(p[:2], (tx, ty)) for p in pts) > 600:
+            continue
+        w = ROAD_W.get(r["class"], 7) / 2
+        s0 = 0.0
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            L = math.dist(p0, p1)
+            if L < 0.01: continue
+            for off in (w - 0.35, -(w - 0.35)):
+                bande(p0, p1, off, 0.15)
+            t = (-s0) % 10.0
+            while t < L:
+                t1 = min(t + 3.0, L)
+                q0 = tuple(p0[k] + (p1[k] - p0[k]) * t / L for k in range(3))
+                q1 = tuple(p0[k] + (p1[k] - p0[k]) * t1 / L for k in range(3))
+                bande(q0, q1, 0.0, 0.15)
+                t += 10.0
+            s0 += L
+    me2 = bpy.data.meshes.new("marquage"); me2.from_pydata(mv, [], mf)
+    ob2 = bpy.data.objects.new("marquage", me2); sc.collection.objects.link(ob2); me2.materials.append(mm)
 
 # lumière et ciel
 bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), 0, math.radians(135)))
@@ -124,6 +162,7 @@ if a.cam_xz:
     cx_, cy_ = a.cam_xz[0], -a.cam_xz[1]
     hit = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((cx_, cy_, 2000)), Vector((0, 0, -1)))
     cam_pos = Vector((cx_, cy_, (hit[1].z if hit[0] else gz) + a.cam_height))
+    if a.cam_y is not None: cam_pos.z = a.cam_y
 bpy.ops.object.camera_add(location=cam_pos)
 cam = bpy.context.object
 cam.data.lens = a.lens
