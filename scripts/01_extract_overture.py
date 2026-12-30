@@ -42,6 +42,8 @@ THEMES = {
     # Terres émergées (trait de côte OSM), arbres isolés, falaises, plages, bois...
     "land": ("theme=base/type=land", ["id", "names", "subtype", "class", "geometry"], None),
     "water": ("theme=base/type=water", ["id", "names", "subtype", "class", "geometry"], None),
+    "divisions": ("theme=divisions/type=division_area",
+                  ["id", "names", "subtype", "class", "country", "region", "geometry"], None),
     "infrastructure": ("theme=base/type=infrastructure",
                        ["id", "names", "subtype", "class", "geometry"], None),
 }

@@ -31,16 +31,19 @@ from rasterio.windows import from_bounds
 
 BUCKET = "https://storage.googleapis.com/open-buildings-temporal-data"
 LIST = "https://storage.googleapis.com/storage/v1/b/open-buildings-temporal-data/o?maxResults=1000&prefix="
-S2_CELL = "128fc"  # cellule S2 de niveau 7 qui couvre Alger
+S2_CELLS = ["128fc", "128f4", "128e4"]  # cellules S2 de niveau 7 qui couvrent la wilaya d'Alger
 FLOOR_H = 3.2
 CHUNK = 4000
 MIN_AREA = 100  # m² : en dessous, la résolution effective (~4 m) mélange avec les voisins  # pixels (2 km)
 
 
 def tiles_for(bounds, year):
-    d = json.load(urllib.request.urlopen(f"{LIST}v1/geotiffs/{S2_CELL}_{year}_06_30/"))
+    items = []
+    for cell in S2_CELLS:
+        d = json.load(urllib.request.urlopen(f"{LIST}v1/geotiffs/{cell}_{year}_06_30/"))
+        items += d.get("items", [])
     out = []
-    for it in d.get("items", []):
+    for it in items:
         if not it["name"].endswith(".tif"):
             continue
         with rasterio.open(f"/vsicurl/{BUCKET}/{it['name']}") as s:
@@ -66,6 +69,7 @@ def main():
     bounds = b.total_bounds
 
     stats = []
+    tot = np.zeros(len(b) + 1, dtype="int64")  # pixels de chaque emprise (mémoire : on ne garde que les pixels bâtis)
     for name in tiles_for(bounds, a.year):
         local = os.path.join(a.cache, os.path.basename(name))
         if not os.path.exists(local):
@@ -96,14 +100,17 @@ def main():
                         continue
                     h = src.read(2, window=win)[m]
                     p = src.read(3, window=win)[m]
-                    stats.append(pd.DataFrame({"idx": ids[m], "h": h, "p": p}))
+                    ii = ids[m]
+                    tot += np.bincount(ii, minlength=len(tot))
+                    k = p > 0.5
+                    stats.append(pd.DataFrame({"idx": ii[k], "h": h[k]}))
         print("tuile traitée :", os.path.basename(name))
 
-    px = pd.concat(stats, ignore_index=True)
-    tot = px.groupby("idx").size().rename("n_px")
-    built = px[px.p > 0.5]
+    built = pd.concat(stats, ignore_index=True)
+    del stats
     agg = built.groupby("idx").h.agg(ob_h="median", n_bati="size")
-    agg = agg.join(tot, how="right").fillna({"n_bati": 0})
+    totS = pd.Series(tot, name="n_px")
+    agg = agg.join(totS[totS > 0], how="right").fillna({"n_bati": 0})
     agg["cover"] = agg.n_bati / agg.n_px
     b = b.merge(agg, left_on="idx", right_index=True, how="left")
 

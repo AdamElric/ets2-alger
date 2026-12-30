@@ -80,12 +80,17 @@ def main():
     ap.add_argument("--config", default="config/road_network.json")
     ap.add_argument("--out", default="data/processed")
     args = ap.parse_args()
-    cfg = json.load(open(args.config, encoding="utf-8"))
+    import importlib.util, pathlib
+    _spec = importlib.util.spec_from_file_location("rn", pathlib.Path(__file__).parent / "03_build_road_network.py")
+    rn = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(rn)
+    cfg = rn.load_config(args.config)
     bb = tuple(cfg["zone_bbox"])
+    zone = rn.zone_geom(cfg)
 
     b = gpd.read_file(args.buildings, bbox=bb)
     b = b[b.geometry.geom_type.isin(["Polygon", "MultiPolygon"])]
-    b = b[b.representative_point().within(box(*bb))]
+    b = b[b.representative_point().within(zone)]
     q = {k: gpd.GeoSeries([v], crs="EPSG:4326") for k, v in QUARTERS.items()}
     rp = b.representative_point()
     b["quarter"] = None

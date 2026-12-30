@@ -41,6 +41,17 @@ de surface : en centre-ville il voit une partie des immeubles, d'où le lissage 
 
 Résultat du pilote : 1 431 routes, 473 km réels, 15 272 tronçons ETS2.
 
+**Depuis le 30/12/2026, la zone est toute la wilaya d'Alger** : polygone officiel
+`config/wilaya_alger.geojson` (Overture divisions, région DZ-16, 771 km², de Zéralda et
+Sidi Abdellah à l'ouest jusqu'à Réghaïa à l'est, au sud jusqu'à Douéra, Birtouta et
+Sidi Moussa), utilisé par les scripts 03, 05 et 15 via `zone_polygon`. Résultat : 5 170 routes,
+2 403 km, 68 335 tronçons ETS2 (script 03) ; 6 941 tronçons entre carrefours, 3 560 carrefours
+(script 15) ; 480 052 bâtiments (script 05), dont 202 917 avec hauteur Open Buildings et
+15 344 avec étages OSM (script 14). L'ancienne zone pilote reste dans `zone_pilote_bbox`.
+Façades (script 09) sur toute la wilaya : 480 047 bâtiments, 345 millions de triangles, 10 771
+dalles de 250 m, 24 Go (non versionnés) ; LOD1 11,7 millions et LOD2 5,8 millions de triangles
+(script 13). Calcul : environ 35 min sur 4 cœurs.
+
 ### Échelle
 
 ETS2 d'origine est à 1:19 hors des villes et 1:3 dans les villes (valeurs `NormalScale` et

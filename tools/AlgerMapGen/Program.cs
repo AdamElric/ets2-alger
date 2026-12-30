@@ -118,7 +118,31 @@ foreach (var j in junctionsEl.EnumerateArray())
         Count(type is "manuel" or "passage" ? "manuel" : "ouvert");
         continue;
     }
-    var best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, type == "rond_point");
+    // Si aucun prefab ne colle, on simplifie : tolérance d'angle élargie, puis on retire une à une
+    // les branches les moins importantes (elles s'arrêtent au bord du carrefour) jusqu'à 3.
+    static int Rank(string c) => c switch { "motorway" => 5, "trunk" => 4, "primary" => 3, "secondary" => 2, _ => 1 };
+    bool isRa = type == "rond_point";
+    var best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, isRa, 30)
+               ?? Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, isRa, 45);
+    int dropped = 0;
+    while (best is null && arms.Count > 3)
+    {
+        (int idx, (PrefabInfo, int, float, float) m)? pick = null;
+        for (int i = 0; i < arms.Count; i++)
+        {
+            var sub = arms.Where((_, k) => k != i).Select(a => (a.bearing, a.cls)).ToList();
+            var m = Matcher.Best(catalog, sub, radius, isRa, 45) ?? (isRa ? Matcher.Best(catalog, sub, radius, false, 45) : null);
+            if (m is { } mm && (pick is null || Rank(arms[i].cls) < Rank(arms[pick.Value.idx].cls) ||
+                                (Rank(arms[i].cls) == Rank(arms[pick.Value.idx].cls) && mm.Item4 < pick.Value.m.Item4)))
+                pick = (i, mm);
+        }
+        if (pick is { } pk) { arms.RemoveAt(pk.idx); best = pk.m; }
+        else arms.RemoveAt(arms.Select((a, k) => (a, k)).OrderBy(x => Rank(x.a.cls)).First().k);
+        dropped++;
+    }
+    if (best is null && isRa)
+        best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, false, 45);
+    if (dropped > 0) Count("simplifie");
     if (best is null)
     {
         report.AppendLine($"{id};{type};{arms.Count};;;aucun prefab adapté");
@@ -140,8 +164,52 @@ foreach (var j in junctionsEl.EnumerateArray())
         armToNode[a.edge * 2 + (a.end == "from" ? 0 : 1)] = (ushort)k;
     }
     placed[id] = (prefab, armToNode, centre);
-    report.AppendLine($"{id};{type};{arms.Count};{info.Token} ({info.PpdPath});{err:F1};posé");
+    report.AppendLine($"{id};{type};{arms.Count};{info.Token} ({info.PpdPath});{err:F1};{(dropped > 0 ? $"posé, simplifié ({dropped} branche(s) coupée(s))" : "posé")}");
     Count("pose_" + type);
+}
+
+// --- Choix du nœud d'origine de chaque prefab -----------------------------------------------------
+// Une route qui part de l'origine d'un prefab ne peut pas finir sur l'origine d'un autre. On choisit
+// donc l'origine de chaque prefab (ChangeOrigin) pour éviter que les deux bouts d'un même tronçon
+// tombent sur deux origines : de préférence une branche qui ne mène pas à un autre prefab.
+{
+    var ends = new Dictionary<int, (string from, string to)>();
+    foreach (var e in root.GetProperty("edges").EnumerateArray())
+        ends[e.GetProperty("id").GetInt32()] = (e.GetProperty("from").GetString()!, e.GetProperty("to").GetString()!);
+    // pour chaque prefab : nœud -> (prefab voisin, nœud voisin) ou null
+    var links = new Dictionary<string, Dictionary<ushort, (string j, ushort n)?>>();
+    foreach (var (jid, pl) in placed)
+    {
+        var d = new Dictionary<ushort, (string, ushort)?>();
+        for (ushort k = 0; k < pl.prefab.Nodes.Count; k++) d[k] = null;
+        foreach (var (key, node) in pl.armToNode)
+        {
+            int eid = key / 2; bool isFrom = key % 2 == 0;
+            var (f, t) = ends[eid];
+            string other = isFrom ? t : f;
+            int okey = eid * 2 + (isFrom ? 1 : 0);
+            if (placed.TryGetValue(other, out var po) && po.armToNode.TryGetValue(okey, out var on)) d[node] = (other, on);
+        }
+        links[jid] = d;
+    }
+    var origin = new Dictionary<string, ushort>();
+    foreach (var jid in placed.Keys)
+    {
+        var d = links[jid];
+        ushort best = d.Keys.OrderBy(k => d[k] is null ? 0 : (origin.TryGetValue(d[k]!.Value.j, out var oo) && oo == d[k]!.Value.n ? 2 : 1)).First();
+        origin[jid] = best;
+    }
+    foreach (var jid in placed.Keys.ToList())
+    {
+        var pl = placed[jid];
+        ushort k = origin[jid];
+        if (k == 0) continue;
+        int n = pl.prefab.Nodes.Count;
+        pl.prefab.ChangeOrigin(k);
+        // ChangeOrigin fait tourner la liste des nœuds : l'ancien nœud i devient (i - k) mod n
+        var remap = pl.armToNode.ToDictionary(x => x.Key, x => (ushort)((x.Value - k + n) % n));
+        placed[jid] = (pl.prefab, remap, pl.centre);
+    }
 }
 
 // --- Routes ------------------------------------------------------------------------------------
@@ -159,13 +227,42 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
     if (placed.TryGetValue(to, out var B) && B.armToNode.TryGetValue(eid * 2 + 1, out var nb)) endP = (B.prefab, nb);
 
     // Toujours partir d'un prefab quand il y en a un, et finir de préférence sur un nœud qui n'est
-    // pas l'origine du prefab (TruckLib refuse d'y raccorder l'arrière d'une route).
-    if (endP is { } e0 && (startP is null || e0.node == e0.p.Origin))
+    // pas l'origine du prefab. Si TruckLib refuse le raccord d'arrivée (arrière d'une route sur
+    // l'origine d'un prefab), on efface et on reconstruit le tronçon dans l'autre sens.
+    // (TruckLib : une route qui part du nœud d'origine d'un prefab part « vers l'arrière » et ne peut
+    // pas finir sur le nœud d'origine d'un autre prefab ; depuis un autre nœud, tout passe.)
+    if (endP is { } e0 && (startP is null || (startP is { } s9 && s9.node == 0 && e0.node != 0)))
     {
         (startP, endP) = (endP, startP);
         (from, to) = (to, from);
         pts.Reverse();
     }
+    string? lastError = null;
+    bool built = false;
+    for (int attempt = 0; attempt < 2 && !built; attempt++)
+    {
+        if (attempt == 1)
+        {
+            if (startP is null || endP is null) break;
+            (startP, endP) = (endP, startP);
+            (from, to) = (to, from);
+            pts.Reverse();
+        }
+        var res = BuildEdge(startP, endP, from, to, pts, look);
+        if (res.skipped) { skipped++; built = true; break; }
+        if (res.ok) { built = true; nItems += res.items; nRoads++; }
+        else lastError = res.error;
+    }
+    if (!built)
+    {
+        attachErrors++;
+        report.AppendLine($"{to};;;;;raccord à refaire dans l'éditeur (tronçon {eid}) : {lastError}");
+    }
+}
+
+(bool ok, bool skipped, int items, string? error) BuildEdge((Prefab p, ushort node)? startP, (Prefab p, ushort node)? endP,
+                                                           string from, string to, List<Vector3> pts, Token look)
+{
     float Keep(string jid, (Prefab p, ushort node)? pn)
     {
         if (pn is { } q) return Vector2.Distance(XZ(q.p.Nodes[q.node].Position), XZ(placed[jid].centre)) + 4f;
@@ -180,40 +277,41 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
     if (endP is { } s1) mid.Add(s1.p.Nodes[s1.node].Position);
     if (mid.Count < 2 || (startP is null && endP is null && mid.Count < pts.Count && mid.Count < 3))
     {
-        // tronçon court entre deux carrefours : on le garde entier (ou nœud à nœud) plutôt que de
-        // laisser un trou dans le réseau
+        // tronçon court entre deux carrefours : on le garde entier (ou nœud à nœud)
         var a0 = startP is { } q0 ? q0.p.Nodes[q0.node].Position : pts[0];
         var a1 = endP is { } q1 ? q1.p.Nodes[q1.node].Position : pts[^1];
         mid = startP is null && endP is null ? pts : new List<Vector3> { a0, a1 };
-        if (Vector3.Distance(mid[0], mid[^1]) < 2f) { skipped++; continue; }
+        if (Vector3.Distance(mid[0], mid[^1]) < 2f) return (false, true, 0, null);
     }
 
     // Depuis un prefab, TruckLib oriente la route selon le sens du nœud : elle peut partir
     // « vers l'avant » (Append) ou « vers l'arrière » (Prepend).
+    var created = new List<Road>();
     Road road;
     bool fwd = true;
     if (startP is { } sp)
     {
         try { road = sp.p.AppendRoad(sp.node, mid[1], look, 0f, 0f); }
-        catch (Exception ex) { attachErrors++; Console.Error.WriteLine($"départ {from} : {ex.Message}"); continue; }
+        catch (Exception ex) { return (false, false, 0, ex.Message); }
         fwd = road.ForwardItem is null;
     }
     else road = Road.Add(map, mid[0], mid[1], look);
-    nItems++;
+    created.Add(road);
     Road Extend(Road r, Vector3 p) => fwd ? r.Append(p) : r.Prepend(p);
     int last = endP is null ? mid.Count : mid.Count - 1;
-    for (int i = 2; i < last; i++) { road = Extend(road, mid[i]); nItems++; }
+    for (int i = 2; i < last; i++) { road = Extend(road, mid[i]); created.Add(road); }
     if (endP is { } ep)
     {
-        if (mid.Count > 2) { road = Extend(road, mid[^1]); nItems++; }
+        if (mid.Count > 2) { road = Extend(road, mid[^1]); created.Add(road); }
         var endNode = fwd ? road.ForwardNode : road.Node;
-        try
+        try { ep.p.Attach(ep.node, endNode); }
+        catch (Exception ex)
         {
-            ep.p.Attach(ep.node, endNode);
+            foreach (var r in created) map.Delete(r);
+            return (false, false, 0, ex.Message + $" [départ {startP?.node}/{startP?.p.Origin} fwd={fwd} arrivée {ep.node}/{ep.p.Origin}]");
         }
-        catch (Exception ex) { attachErrors++; if (attachErrors <= 3) Console.Error.WriteLine($"raccord {to} : {ex.Message}"); }
     }
-    nRoads++;
+    return (true, false, created.Count, null);
 }
 
 static Vector2 XZ(Vector3 v) => new(v.X, v.Z);
@@ -264,7 +362,7 @@ static class Matcher
     static int ExpectedLanes(string cls) => cls is "motorway" or "trunk" ? 2 : 1;
 
     public static (PrefabInfo, int, float, float)? Best(List<PrefabInfo> cat, List<(float bearing, string cls)> arms,
-                                                         float radius, bool roundabout)
+                                                         float radius, bool roundabout, float maxErr = 30)
     {
         int n = arms.Count;
         var sorted = arms.OrderBy(a => a.bearing).ToList();
@@ -293,7 +391,7 @@ static class Matcher
                     err = Math.Max(err, AngDiff(sorted[i].bearing, p.Bearings[k] + theta));
                     lanes += Math.Abs(p.Lanes[k] - ExpectedLanes(sorted[i].cls));
                 }
-                if (err > 30) continue;
+                if (err > maxErr) continue;
                 float size = Math.Abs(p.Dists.Average() - radius);
                 float cost = err + 8 * lanes + 0.3f * size;
                 if (cost < bestCost) { bestCost = cost; best = (p, m, theta, err); }
@@ -416,6 +514,8 @@ static class TestPrefabs
             ("testy", "/prefab2/cross_temp/test_fork_cross.ppd", new[] { (0f, 12f), (-8.7f, -5f), (8.7f, -5f) }),
             ("testrp4", "/prefab2/roundabout/test_round4.ppd", new[] { (-18f, 0f), (18f, 0f), (0f, 18f), (0f, -18f) }),
             ("testrp3", "/prefab2/roundabout/test_round3.ppd", new[] { (0f, 18f), (-15.6f, -9f), (15.6f, -9f) }),
+            ("testsortie", "/prefab2/fork_temp/test_hw_exit_fork.ppd", new[] { (0f, 30f), (-2f, -30f), (9f, -29f) }),
+            ("testy120", "/prefab2/fork_temp/test_fork_wide.ppd", new[] { (0f, 15f), (-12f, -9f), (4f, -14f) }),
         };
         var rows = new List<object>();
         foreach (var (token, path, nodes) in defs)

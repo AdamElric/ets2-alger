@@ -61,7 +61,16 @@ MATERIALS = {
     "dome_blanc": ([246, 244, 238], 0.6), "dome_vert": ([60, 130, 100], 0.5),
     "beton_clair": ([214, 210, 200], 0.9), "flamme": ([255, 150, 40], 0.5),
     "bronze": ([150, 110, 60], 0.4),
+    "bandeau_jaune": ([222, 178, 70], 0.85), "bandeau_bordeaux": ([118, 46, 52], 0.85),
+    "bandeau_vert": ([64, 138, 136], 0.85), "zinc": ([118, 126, 134], 0.5),
+    "mur_saumon": ([226, 170, 140], 0.9), "mur_sable": ([216, 192, 150], 0.9),
+    "mur_turquoise": ([70, 186, 190], 0.9), "mur_bleu_vif": ([60, 110, 200], 0.9),
+    "mur_jaune_vif": ([240, 200, 60], 0.9), "mur_orange": ([232, 140, 70], 0.9),
 }
+
+# Profils de quartier (config/quartiers.json, champ "profil" posé par scripts/20_quartiers.py)
+_QP = pathlib.Path(__file__).resolve().parent.parent / "config" / "quartiers.json"
+PROFILS = json.load(open(_QP, encoding="utf-8"))["profils"] if _QP.exists() else {}
 
 
 # Mode de texture par matériau (voir scripts/11_textures.py) : "quad" = image plaquée une fois
@@ -320,29 +329,34 @@ def rooftop_clutter(B, poly, ground, H, rng, dishes=0.6, tanks=0.5, rebar=0.0):
 
 # ------------------------------------------------------------------ styles
 STYLES = {
-    "centre_colonial": dict(walls=["mur_blanc"] * 5 + ["mur_creme", "mur_jaune"], bay=3.0, win=(1.2, 2.3),
-                            shutters=["volet_bleu"] * 4 + ["volet_vert"], gf=4.6, balcony=0.75,
-                            cornice=True, shops=0.7, arcade=0.35, parapet=0.9, dishes=0.5, tanks=0.3),
+    # Styles affinés d'après des photos de rues d'Alger regardées sur Google Images (30/12/2026),
+    # à l'œil, rien copié : voir docs/facades.md, « Observations ».
+    "centre_colonial": dict(walls=["mur_blanc"] * 9 + ["mur_creme"], bay=3.0, win=(1.2, 2.3),
+                            shutters=["volet_bleu"] * 9 + ["volet_vert"], gf=4.6, balcony=0.9,
+                            cornice=True, shops=0.75, arcade=0.35, parapet=0.9, dishes=0.5, tanks=0.3,
+                            attic=0.5, shop_awning="store_vert"),
     "casbah": dict(walls=["mur_chaux"] * 6 + ["mur_creme", "mur_ocre"], bay=3.2, win=(0.6, 0.8),
                    shutters=None, gf=3.0, balcony=0.0, cornice=False, shops=0.1, arcade=0.0,
                    win_prob=0.3, parapet=0.6, dishes=0.3, tanks=0.2,
-                   doors=["porte_bleue", "porte_verte", "porte_bois"]),
-    "immeuble": dict(walls=["mur_blanc", "mur_creme", "mur_jaune", "mur_beige", "mur_rose"], bay=3.2,
-                     win=(1.3, 1.4), shutters=["volet_bleu", "volet_brun", None, None], gf=3.6,
+                   doors=["porte_bleue", "porte_verte", "porte_bois"], overhang=0.6, plinth=0.3),
+    "immeuble": dict(walls=["mur_blanc"] * 6 + ["mur_creme", "mur_beige"], bay=3.2,
+                     win=(1.3, 1.4), shutters=["volet_bleu"] * 4 + ["volet_brun", None], gf=3.6,
                      balcony=0.25, cornice=False, shops=0.5, arcade=0.0, parapet=0.9, ac=0.25,
                      dishes=0.9, tanks=0.6),
     "grand_ensemble": dict(walls=["mur_beige", "mur_creme", "mur_blanc", "mur_ocre"], bay=3.0,
                            win=(1.2, 1.3), shutters=[None], gf=3.0, balcony=0.0, loggia=0.35,
                            band=["bandeau_bleu", "bandeau_rouge", None], cornice=False, shops=0.15,
-                           arcade=0.0, parapet=1.0, ac=0.2, dishes=1.0, tanks=0.4),
+                           arcade=0.0, parapet=1.0, ac=0.2, dishes=1.0, tanks=0.4,
+                           vbands=0.55, vband_colors=["bandeau_jaune", "bandeau_bordeaux", "bandeau_vert",
+                                                      "bandeau_jaune", "mur_ocre"]),
     "maison": dict(walls=["mur_blanc", "mur_creme", "mur_jaune", "mur_rose", "mur_beige"], bay=3.5,
                    win=(1.1, 1.2), shutters=["volet_bleu", "volet_brun", "volet_vert", None], gf=3.2,
                    balcony=0.2, cornice=False, shops=0.15, arcade=0.0, parapet=0.9, ac=0.15,
-                   unfinished=0.35, dishes=0.8, tanks=0.7,
+                   unfinished=0.35, dishes=0.8, tanks=0.7, raw_brick=0.3,
                    doors=["porte_garage", "porte_bois", "metal_gris"]),
     "villa": dict(walls=["mur_blanc", "mur_creme"], bay=3.5, win=(1.2, 1.4), shutters=["volet_vert", "volet_bleu"],
                   gf=3.2, balcony=0.15, cornice=True, shops=0.0, arcade=0.0, roof="hip", parapet=0,
-                  dishes=0.4, tanks=0.2, doors=["porte_bois"]),
+                  dishes=0.4, tanks=0.2, doors=["porte_bois"], modern=0.4, arcade_villa=0.3),
     "industriel": dict(walls=["bardage", "mur_gris", "beton"], bay=8.0, win=(3.0, 1.0), shutters=None,
                        gf=6.0, balcony=0.0, cornice=False, shops=0.0, arcade=0.0, win_prob=0.4,
                        win_h0=3.8, parapet=0.4, dishes=0.1, tanks=0.2, roof_mat="metal_gris",
@@ -361,7 +375,16 @@ def seed_of(bid):
 
 
 def build_one(B, b, poly, neighbours, tree, rng):
-    st = STYLES.get(b["type"], STYLES["immeuble"])
+    st = dict(STYLES.get(b["type"], STYLES["immeuble"]))
+    st.update(PROFILS.get(b.get("profil") or "", {}).get(b["type"], {}))
+    if rng.random() < st.get("modern", 0):
+        # villa contemporaine : cube blanc, grandes baies, toit-terrasse, pas de volets
+        st.update(walls=["mur_blanc"], win=(2.6, 2.0), shutters=None, cornice=False, roof=None, parapet=1.0)
+    elif rng.random() < st.get("arcade_villa", 0):
+        st.update(arcade=0.8)  # villa néo-mauresque à arcades
+    raw = rng.random() < st.get("raw_brick", 0)  # maison de banlieue en brique nue sur ossature béton
+    if raw:
+        st.update(walls=["brique"], shutters=[None], unfinished=0.6, shops=0.0, balcony=0.1)
     ground, N = b["ground_y"], max(1, b["floors"])
     H = max(b["height_m"], 2.6)
     gf = min(st["gf"], H)
@@ -369,6 +392,8 @@ def build_one(B, b, poly, neighbours, tree, rng):
     wall = rng.choice(st["walls"])
     shutters = rng.choice(st["shutters"]) if st["shutters"] else None
     unfinished = N >= 2 and rng.random() < st.get("unfinished", 0)
+    vb_color = rng.choice(st["vband_colors"]) if rng.random() < st.get("vbands", 0) else None
+    vb_phase = rng.randrange(3)
     street_az = b.get("facade_azimuth")
     base = ground - 3.0  # les murs descendent sous le sol (terrain en pente)
 
@@ -382,6 +407,15 @@ def build_one(B, b, poly, neighbours, tree, rng):
         F.quad(B, wall, 0, F.L, base - ground, top_mat_h, 0.0)
         if unfinished:
             F.quad(B, "brique", 0, F.L, top_mat_h, H, 0.0)
+        if raw:
+            # ossature béton visible : poteaux d'angle et dalles à chaque étage
+            F.box(B, "beton", 0, 0.3, base - ground, H, 0.0, 0.04)
+            F.box(B, "beton", F.L - 0.3, F.L, base - ground, H, 0.0, 0.04)
+            for fl in range(1, N + 1):
+                hh = min(gf + (fl - 1) * up, H)
+                F.box(B, "beton", 0, F.L, hh - 0.25, hh, 0.0, 0.04)
+        if st.get("plinth") and rng.random() < st["plinth"]:
+            F.quad(B, rng.choice(["mur_ocre", "bandeau_rouge", "bandeau_bleu"]), 0, F.L, base - ground, 1.2, 0.01)
         # mur mitoyen : pas d'ouverture
         mid = F.a + F.u * (F.L / 2) + F.nrm * 0.8
         party = any(neighbours[j].contains(Point(mid)) for j in tree.query(Point(mid)))
@@ -390,6 +424,10 @@ def build_one(B, b, poly, neighbours, tree, rng):
         on_street = street_az is not None and abs(((F.azimuth() - street_az) + 180) % 360 - 180) < 50
         nb = max(1, int(F.L / st["bay"]))
         bay = F.L / nb
+        if vb_color and F.L > 8 and N >= 4:
+            # bandes verticales de couleur des cités récentes (AADL) : une travée sur trois
+            for k in range(vb_phase, nb, 3):
+                F.quad(B, vb_color, k * bay, (k + 1) * bay, gf, H, 0.012)
         ww, wh = st["win"]
         ww = min(ww, bay * 0.7)
         # rez-de-chaussée
@@ -405,6 +443,8 @@ def build_one(B, b, poly, neighbours, tree, rng):
                 arcade(B, F, s, bay * 0.7, gf - 0.3)
             elif shop_row:
                 shopfront(B, F, s - bay / 2, s + bay / 2, gf - 0.2, rng)
+            elif raw and on_street and rng.random() < 0.6:
+                door(B, F, s, min(2.8, bay * 0.85), min(2.7, gf - 0.3), "porte_garage")  # rideau de local
             elif rng.random() < st.get("win_prob", 0.8):
                 window(B, F, s, ww, st.get("win_h0", 1.0), min(wh, gf - 1.4), shutters, rng)
         if st["cornice"] and N > 1:
@@ -443,6 +483,15 @@ def build_one(B, b, poly, neighbours, tree, rng):
                             balcony(B, F, s - ww / 2 - 0.3, s + ww / 2 + 0.3, h0 + 0.15, depth=0.6)
             if st["cornice"] and fl == N - 1:
                 F.box(B, "corniche", 0, F.L, H - 0.35, H, 0.0, 0.45)
+        if st.get("overhang") and on_street and N >= 2 and F.L > 3 and rng.random() < st["overhang"]:
+            # encorbellement de la Casbah : étage en saillie sur rondins de bois
+            h0 = H - up if N > 1 else gf
+            s0, s1 = F.L * 0.15, F.L * 0.85
+            F.box(B, wall, s0, s1, h0, H, 0.0, 0.7)
+            for x in np.arange(s0 + 0.2, s1 - 0.1, 0.6):
+                F.box(B, "porte_bois", x, x + 0.12, h0 - 0.45, h0, 0.0, 0.65)
+            if rng.random() < 0.6:
+                F.quad(B, "vitre", (s0 + s1) / 2 - 0.35, (s0 + s1) / 2 + 0.35, h0 + 0.9, h0 + 1.6, 0.72)
         band = rng.choice(st["band"]) if st.get("band") else None
         if band:
             F.box(B, band, 0, F.L, H - 0.6, H, 0.0, 0.05)
@@ -450,11 +499,20 @@ def build_one(B, b, poly, neighbours, tree, rng):
     if st.get("roof") == "hip" and poly.area < 600:
         roof_flat(B, poly, ground, H, parapet=0)
         roof_hip(B, poly, ground, H)
+    elif st.get("attic") and N >= 5 and rng.random() < st["attic"] and poly.buffer(-1.5).area > 30:
+        # attique en retrait sous toit de zinc (immeubles haussmanniens du centre)
+        inner = poly.buffer(-1.5, join_style=2)
+        if inner.geom_type == "Polygon":
+            roof_flat(B, poly, ground, H, parapet=0.9, wall=wall)
+            roof_flat(B, inner, ground, H, parapet=2.8, wall="zinc")
+            roof_flat(B, inner, ground, H + 2.8, mat="zinc", parapet=0)
+        else:
+            roof_flat(B, poly, ground, H, parapet=st["parapet"], wall=wall)
     else:
         roof_flat(B, poly, ground, H, mat=st.get("roof_mat", "toit_terrasse"),
                   parapet=st["parapet"], wall="brique" if unfinished else wall)
         rooftop_clutter(B, poly, ground, H + st["parapet"] * 0, rng, dishes=st["dishes"],
-                        tanks=st["tanks"], rebar=1.0 if unfinished else 0.0)
+                        tanks=st["tanks"], rebar=1.0 if (unfinished or raw) else 0.0)
 
 
 def footprint_plan(b):

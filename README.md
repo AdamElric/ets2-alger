@@ -6,14 +6,15 @@ dans l'éditeur de cartes officiel du jeu.
 
 ![La Casbah générée](docs/img/rendu_casbah.jpg)
 
-![Réseau routier pilote](docs/img/apercu_reseau.png)
+![Réseau routier de la wilaya](docs/img/apercu_wilaya.png)
 
 ## Où en est le projet
 
 | Étape | État |
 |---|---|
 | Extraction des données d'Alger (routes, bâtiments, lieux, sol, eau, relief) | fait, script `01` et `02` |
-| Réseau routier pilote (centre d'Alger, 473 km de routes, autoroute à tertiaire) | fait, script `03` |
+| Réseau routier de toute la wilaya d'Alger (771 km², 2 323 km de routes, autoroute à tertiaire, 3 560 carrefours) | fait, scripts `03` et `15` |
+| Bâtiments de la wilaya : 480 052 emprises typées, hauteurs Open Buildings pour 202 917 | fait, scripts `05` et `14` |
 | Génération automatique d'une carte `.mbd` avec TruckLib : routes, carrefours et prefabs | fait, prefabs à valider avec le jeu ([carrefours](docs/carrefours.md)) |
 | Bâtiments : 90 568 emprises typées, hauteurs estimées, maquette 3D par dalles | fait, scripts `05` et `07`, voir [docs/batiments.md](docs/batiments.md) |
 | Photos de rue libres rattachées aux bâtiments : 2 133 photos, 244 rues | fait, scripts `06` et `08`, [catalogue](docs/catalogue_photos.md) |
@@ -56,6 +57,7 @@ python scripts/08_photo_catalogue.py    # catalogue -> docs/catalogue_photos.md
 python scripts/09_facades.py            # façades -> data/processed/facades/ (1,9 Go)
 python scripts/10_landmarks.py          # repères -> data/processed/landmarks/
 python scripts/15_junctions.py          # carrefours + tronçons -> data/processed/network_game.json (voir docs/carrefours.md)
+python scripts/20_quartiers.py           # commune et profil de quartier de chaque bâtiment (config/quartiers.json), avant 09_facades.py
 ```
 
 Nature (sol, arbres, côte, mer), voir [docs/nature.md](docs/nature.md) :

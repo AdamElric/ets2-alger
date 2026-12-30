@@ -1,13 +1,29 @@
 {
-  "_doc": "Corrections manuelles des carrefours, vérifiées à l'œil sur la vue satellite de Google Maps (rien n'est copié). action : rond_point (fusionne les carrefours du rayon en un rond-point), pas_rond_point (ce n'est pas un rond-point), manuel (à faire à la main dans l'éditeur). Lu par scripts/15_junctions.py.",
+  "_doc": "Corrections manuelles des carrefours, vérifiées à l'œil sur la vue satellite de Google Maps (rien n'est copié). action : rond_point (fusionne les carrefours du rayon en un rond-point), pas_rond_point (ce n'est pas un rond-point), manuel (laissé ouvert, à faire à la main dans l'éditeur). Lu par scripts/15_junctions.py.",
   "corrections": [
-    {"nom": "Place du 1er Mai", "lat": 36.7616, "lon": 3.0570, "rayon_m": 55, "action": "rond_point",
-     "note": "grand rond-point à jardin central (~60 m), trémie et bretelle de l'avenue de l'Indépendance au-dessus"},
-    {"nom": "Place Addis-Abeba", "lat": 36.7572, "lon": 3.0462, "rayon_m": 40, "action": "rond_point",
-     "note": "rond-point (~40 m) au-dessus du tunnel de l'avenue de l'Indépendance"},
-    {"nom": "Square Port-Saïd", "lat": 36.7809, "lon": 3.0612, "rayon_m": 80, "action": "pas_rond_point",
-     "note": "boucle de rues autour du square, pas un rond-point"},
-    {"nom": "Front de mer, rampe Tafourah", "lat": 36.7712, "lon": 3.0607, "rayon_m": 90, "action": "manuel",
-     "note": "N1/N11 à chaussées séparées avec bretelles d'entrée et de sortie"}
+    {
+      "nom": "Place du 1er Mai",
+      "lat": 36.7616,
+      "lon": 3.057,
+      "rayon_m": 55,
+      "action": "rond_point",
+      "note": "grand rond-point à jardin central (~60 m), trémie et bretelle de l'avenue de l'Indépendance au-dessus"
+    },
+    {
+      "nom": "Place Addis-Abeba",
+      "lat": 36.7572,
+      "lon": 3.0462,
+      "rayon_m": 40,
+      "action": "rond_point",
+      "note": "rond-point (~40 m) au-dessus du tunnel de l'avenue de l'Indépendance"
+    },
+    {
+      "nom": "Square Port-Saïd",
+      "lat": 36.7809,
+      "lon": 3.0612,
+      "rayon_m": 80,
+      "action": "pas_rond_point",
+      "note": "boucle de rues autour du square, pas un rond-point"
+    }
   ]
 }
