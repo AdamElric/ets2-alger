@@ -63,7 +63,14 @@ MATERIALS = {
     "bronze": ([150, 110, 60], 0.4),
     "bandeau_jaune": ([222, 178, 70], 0.85), "bandeau_bordeaux": ([118, 46, 52], 0.85),
     "bandeau_vert": ([64, 138, 136], 0.85), "zinc": ([118, 126, 134], 0.5),
+    "mur_saumon": ([226, 170, 140], 0.9), "mur_sable": ([216, 192, 150], 0.9),
+    "mur_turquoise": ([70, 186, 190], 0.9), "mur_bleu_vif": ([60, 110, 200], 0.9),
+    "mur_jaune_vif": ([240, 200, 60], 0.9), "mur_orange": ([232, 140, 70], 0.9),
 }
+
+# Profils de quartier (config/quartiers.json, champ "profil" posé par scripts/20_quartiers.py)
+_QP = pathlib.Path(__file__).resolve().parent.parent / "config" / "quartiers.json"
+PROFILS = json.load(open(_QP, encoding="utf-8"))["profils"] if _QP.exists() else {}
 
 
 # Mode de texture par matériau (voir scripts/11_textures.py) : "quad" = image plaquée une fois
@@ -324,16 +331,16 @@ def rooftop_clutter(B, poly, ground, H, rng, dishes=0.6, tanks=0.5, rebar=0.0):
 STYLES = {
     # Styles affinés d'après des photos de rues d'Alger regardées sur Google Images (30/12/2026),
     # à l'œil, rien copié : voir docs/facades.md, « Observations ».
-    "centre_colonial": dict(walls=["mur_blanc"] * 6 + ["mur_creme", "mur_jaune"], bay=3.0, win=(1.2, 2.3),
-                            shutters=["volet_bleu"] * 4 + ["volet_vert"], gf=4.6, balcony=0.9,
+    "centre_colonial": dict(walls=["mur_blanc"] * 9 + ["mur_creme"], bay=3.0, win=(1.2, 2.3),
+                            shutters=["volet_bleu"] * 9 + ["volet_vert"], gf=4.6, balcony=0.9,
                             cornice=True, shops=0.75, arcade=0.35, parapet=0.9, dishes=0.5, tanks=0.3,
                             attic=0.5, shop_awning="store_vert"),
     "casbah": dict(walls=["mur_chaux"] * 6 + ["mur_creme", "mur_ocre"], bay=3.2, win=(0.6, 0.8),
                    shutters=None, gf=3.0, balcony=0.0, cornice=False, shops=0.1, arcade=0.0,
                    win_prob=0.3, parapet=0.6, dishes=0.3, tanks=0.2,
                    doors=["porte_bleue", "porte_verte", "porte_bois"], overhang=0.6, plinth=0.3),
-    "immeuble": dict(walls=["mur_blanc", "mur_creme", "mur_jaune", "mur_beige", "mur_rose"], bay=3.2,
-                     win=(1.3, 1.4), shutters=["volet_bleu", "volet_brun", None, None], gf=3.6,
+    "immeuble": dict(walls=["mur_blanc"] * 6 + ["mur_creme", "mur_beige"], bay=3.2,
+                     win=(1.3, 1.4), shutters=["volet_bleu"] * 4 + ["volet_brun", None], gf=3.6,
                      balcony=0.25, cornice=False, shops=0.5, arcade=0.0, parapet=0.9, ac=0.25,
                      dishes=0.9, tanks=0.6),
     "grand_ensemble": dict(walls=["mur_beige", "mur_creme", "mur_blanc", "mur_ocre"], bay=3.0,
@@ -369,6 +376,7 @@ def seed_of(bid):
 
 def build_one(B, b, poly, neighbours, tree, rng):
     st = dict(STYLES.get(b["type"], STYLES["immeuble"]))
+    st.update(PROFILS.get(b.get("profil") or "", {}).get(b["type"], {}))
     if rng.random() < st.get("modern", 0):
         # villa contemporaine : cube blanc, grandes baies, toit-terrasse, pas de volets
         st.update(walls=["mur_blanc"], win=(2.6, 2.0), shutters=None, cornice=False, roof=None, parapet=1.0)
