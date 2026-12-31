@@ -26,7 +26,7 @@ dotnet run -c Release --project $gen -- $net "$Travail\map_essai" alger --game $
 
 Write-Host "2/6 Choix de l'habillage des routes"
 python scripts\22_habillage.py --catalog "$Travail\game_catalog.json" --out "$Travail\habillage_resolu.json"
-python scripts\27_sens.py --network $net --out "$Travail\sens.json"
+python scripts\27_sens.py --network $net --osm "$Travail\osm_routes.json" --out "$Travail\sens.json"
 
 Write-Host "3/6 Pays, villes et entreprises"
 python scripts\24_mod_defs.py --catalog "$Travail\game_catalog.json" --network $net --mod "$Travail\mod" --out "$Travail\entreprises_resolues.json"

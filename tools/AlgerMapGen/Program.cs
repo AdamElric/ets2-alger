@@ -20,6 +20,8 @@
 //   --make-test-prefabs <dossier> : écrit de faux prefabs (té, croix, rond-point) pour tester.
 //   --catalog F  : (avec --game) écrit le catalogue des définitions du jeu (routes, panneaux,
 //                  entreprises...) pour scripts/22_habillage.py.
+//   --sens F      : sens de circulation et voies par tronçon (scripts/27_sens.py) ; les carrefours et
+//                   les types de route sont alors choisis pour que les voies se raccordent.
 //   --habillage F : habillage des routes résolu (types, looks, variantes, bords, glissières).
 //
 // Ensuite, dans l'éditeur : ouvrir la carte, puis Map > Recompute map
@@ -97,6 +99,7 @@ if (Opt("--catalog") is string catOut)
 Habillage? hab = Opt("--habillage") is string habPath ? Habillage.Load(habPath) : null;
 if (hab is not null) Console.WriteLine($"Habillage : {hab.Classes.Count} classes de route.");
 List<Road> lastCreated = new();
+bool lastEnvers = false;
 int nPonts = 0, nTunnels = 0;
 
 // --- Prefabs disponibles ---------------------------------------------------------------------
@@ -110,8 +113,27 @@ else if (Opt("--game") is string gameDir)
 }
 Console.WriteLine($"{catalog.Count} prefabs de carrefour candidats.");
 
-// --- Carrefours : choix et pose des prefabs -------------------------------------------------
 var placed = new Dictionary<string, (Prefab prefab, Dictionary<int, ushort> armToNode, Vector3 centre)>();
+// sens (1 : from vers to, -1 : l'inverse, 0 : double) et voies par sens de chaque tronçon
+var sensDe = new Dictionary<int, (int sens, int voies)>();
+if (Opt("--sens") is string sensPath)
+    using (var sd = JsonDocument.Parse(File.ReadAllText(sensPath)))
+        foreach (var x in sd.RootElement.GetProperty("troncons").EnumerateObject())
+            sensDe[int.Parse(x.Name)] = (x.Value[0].GetInt32(), x.Value[1].GetInt32());
+// voies (entrant dans le carrefour, en sortant) voulues au bout « from » ou « to » d'un tronçon
+(int entre, int sort) Voulu(int eid, bool from, string cls)
+{
+    if (!sensDe.TryGetValue(eid, out var sv)) { int l = cls is "motorway" or "trunk" ? 2 : 1; return (l, l); }
+    if (sv.sens == 0) return (sv.voies, sv.voies);
+    return (sv.sens == 1) == from ? (0, sv.voies) : (sv.voies, 0);
+}
+// voies réelles d'un nœud de prefab posé (l'origine décale les nœuds par rapport au .ppd)
+var infoDe = new Dictionary<string, PrefabInfo>();
+(int entre, int sort)? VoiesNoeud(string jid, int node) =>
+    infoDe.TryGetValue(jid, out var inf) && placed.TryGetValue(jid, out var pl)
+        ? inf.Voies[(node + pl.prefab.Origin) % inf.Voies.Length] : null;
+
+// --- Carrefours : choix et pose des prefabs -------------------------------------------------
 var openJunctions = new Dictionary<string, (Vector3 centre, float radius)>();
 var report = new StringBuilder("id;type;branches;prefab;ecart_angle_max_deg;statut\n");
 var stats = new Dictionary<string, int>();
@@ -124,7 +146,8 @@ foreach (var j in junctionsEl.EnumerateArray())
     float radius = j.GetProperty("radius_m").GetSingle();
     var arms = j.GetProperty("arms").EnumerateArray()
         .Select(a => (edge: a.GetProperty("edge").GetInt32(), end: a.GetProperty("end").GetString()!,
-                      bearing: a.GetProperty("bearing").GetSingle(), cls: a.GetProperty("cls").GetString()!))
+                      bearing: a.GetProperty("bearing").GetSingle(), cls: a.GetProperty("cls").GetString()!,
+                      voulu: Voulu(a.GetProperty("edge").GetInt32(), a.GetProperty("end").GetString() == "from", a.GetProperty("cls").GetString()!)))
         .ToList();
     openJunctions[id] = (centre, radius);
     if (type is "manuel" or "passage" || catalog.Count == 0)
@@ -137,15 +160,15 @@ foreach (var j in junctionsEl.EnumerateArray())
     // les branches les moins importantes (elles s'arrêtent au bord du carrefour) jusqu'à 3.
     static int Rank(string c) => c switch { "motorway" => 5, "trunk" => 4, "primary" => 3, "secondary" => 2, _ => 1 };
     bool isRa = type == "rond_point";
-    var best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, isRa, 30)
-               ?? Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, isRa, 45);
+    var best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.voulu)).ToList(), radius, isRa, 30)
+               ?? Matcher.Best(catalog, arms.Select(a => (a.bearing, a.voulu)).ToList(), radius, isRa, 45);
     int dropped = 0;
     while (best is null && arms.Count > 3)
     {
         (int idx, (PrefabInfo, int, float, float) m)? pick = null;
         for (int i = 0; i < arms.Count; i++)
         {
-            var sub = arms.Where((_, k) => k != i).Select(a => (a.bearing, a.cls)).ToList();
+            var sub = arms.Where((_, k) => k != i).Select(a => (a.bearing, a.voulu)).ToList();
             var m = Matcher.Best(catalog, sub, radius, isRa, 45) ?? (isRa ? Matcher.Best(catalog, sub, radius, false, 45) : null);
             if (m is { } mm && (pick is null || Rank(arms[i].cls) < Rank(arms[pick.Value.idx].cls) ||
                                 (Rank(arms[i].cls) == Rank(arms[pick.Value.idx].cls) && mm.Item4 < pick.Value.m.Item4)))
@@ -156,7 +179,7 @@ foreach (var j in junctionsEl.EnumerateArray())
         dropped++;
     }
     if (best is null && isRa)
-        best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.cls)).ToList(), radius, false, 45);
+        best = Matcher.Best(catalog, arms.Select(a => (a.bearing, a.voulu)).ToList(), radius, false, 45);
     if (dropped > 0) Count("simplifie");
     if (best is null)
     {
@@ -165,19 +188,16 @@ foreach (var j in junctionsEl.EnumerateArray())
         continue;
     }
     var (info, shift, theta, err) = best.Value;
+    infoDe[id] = info;
     var prefab = Prefab.Add(map, centre, new Token(info.Token), info.Descriptor!, Matcher.Yaw(theta, info.Token, info.Descriptor!));
     // recentre : le centre des nœuds du prefab sur le centre du carrefour
     var c = prefab.Nodes.Aggregate(Vector3.Zero, (s, n) => s + n.Position) / prefab.Nodes.Count;
     prefab.Translate(centre - c);
-    // branche -> nœud, d'après les positions réelles une fois posé
+    // branche -> nœud : celui que le choix du prefab a associé à la branche
     var armToNode = new Dictionary<int, ushort>();
-    var free = Enumerable.Range(0, prefab.Nodes.Count).ToList();
-    foreach (var (a, ai) in arms.Select((a, ai) => (a, ai)).OrderBy(x => x.a.bearing))
-    {
-        int k = free.OrderBy(k => Matcher.AngDiff(Matcher.Bearing(prefab.Nodes[k].Position - centre), a.bearing)).First();
-        free.Remove(k);
-        armToNode[a.edge * 2 + (a.end == "from" ? 0 : 1)] = (ushort)k;
-    }
+    var ordre = Enumerable.Range(0, info.Bearings.Length).OrderBy(k => info.Bearings[k]).ToArray();
+    foreach (var (a, i) in arms.OrderBy(a => a.bearing).Select((a, i) => (a, i)))
+        armToNode[a.edge * 2 + (a.end == "from" ? 0 : 1)] = (ushort)ordre[(i + shift) % ordre.Length];
     placed[id] = (prefab, armToNode, centre);
     report.AppendLine($"{id};{type};{arms.Count};{info.Token} ({info.PpdPath});{err:F1};{(dropped > 0 ? $"posé, simplifié ({dropped} branche(s) coupée(s))" : "posé")}");
     Count("pose_" + type);
@@ -207,11 +227,20 @@ foreach (var j in junctionsEl.EnumerateArray())
         }
         links[jid] = d;
     }
+    bool SortSeulement(string jid, (Prefab prefab, Dictionary<int, ushort> armToNode, Vector3 centre) pl, ushort k)
+    {
+        if (VoiesNoeud(jid, k) is (0, _)) return true;
+        foreach (var (key, node) in pl.armToNode)
+            if (node == k && sensDe.TryGetValue(key / 2, out var sv) && sv.sens == (key % 2 == 0 ? 1 : -1)) return true;
+        return false;
+    }
     var origin = new Dictionary<string, ushort>();
     foreach (var jid in placed.Keys)
     {
         var d = links[jid];
-        ushort best = d.Keys.OrderBy(k => d[k] is null ? 0 : (origin.TryGetValue(d[k]!.Value.j, out var oo) && oo == d[k]!.Value.n ? 2 : 1)).First();
+        var pl = placed[jid];
+        // jamais l'origine sur une voie qui ne fait que sortir : la route y arriverait à contresens
+        ushort best = d.Keys.OrderBy(k => SortSeulement(jid, pl, k) ? 1 : 0).ThenBy(k => d[k] is null ? 0 : (origin.TryGetValue(d[k]!.Value.j, out var oo) && oo == d[k]!.Value.n ? 2 : 1)).First();
         origin[jid] = best;
     }
     foreach (var jid in placed.Keys.ToList())
@@ -340,15 +369,12 @@ Console.WriteLine($"{nPanneaux} panneaux posés.");
 
 // --- Routes ------------------------------------------------------------------------------------
 int nRoads = 0, nItems = 0, attachErrors = 0, skipped = 0;
-var doubleSens = new HashSet<int>();
-if (Opt("--sens") is string sensPath)
-    using (var sd = JsonDocument.Parse(File.ReadAllText(sensPath)))
-        foreach (var x in sd.RootElement.GetProperty("double_sens").EnumerateArray()) doubleSens.Add(x.GetInt32());
+int nAccord = 0, nDesaccord = 0, nOuverts = 0;
 foreach (var e in root.GetProperty("edges").EnumerateArray())
 {
     int eid = e.GetProperty("id").GetInt32();
     string cls = e.TryGetProperty("class", out var ce) ? ce.GetString()! : "";
-    var look = new Token(hab?.TypeFor(cls, doubleSens.Contains(eid)) ?? e.GetProperty("road_look").GetString()!);
+    var look = new Token(hab?.TypeFor(cls) ?? e.GetProperty("road_look").GetString()!);
     var pts = e.GetProperty("points").EnumerateArray().Select(V).ToList();
     // ponts et trémies (scripts/21_ouvrages.py) : type d'ouvrage de chaque point
     var ouvrageAt = new Dictionary<Vector3, string>();
@@ -369,11 +395,33 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
     // l'origine d'un prefab), on efface et on reconstruit le tronçon dans l'autre sens.
     // (TruckLib : une route qui part du nœud d'origine d'un prefab part « vers l'arrière » et ne peut
     // pas finir sur le nœud d'origine d'un autre prefab ; depuis un autre nœud, tout passe.)
-    if (endP is { } e0 && (startP is null || (startP is { } s9 && s9.node == 0 && e0.node != 0)))
+    // voies à chaque bout, dans le sens from -> to : (dans le sens, à contresens)
+    (int f, int b) Bout(string jid, (Prefab p, ushort node)? pn, bool depart)
+    {
+        var (en, so) = Voulu(eid, depart, cls);
+        if (pn is { } q && VoiesNoeud(jid, q.node) is { } v) (en, so) = v;
+        return depart ? (so, en) : (en, so);
+    }
+    var v0 = Bout(from, startP, true); var v1 = Bout(to, endP, false);
+    bool Ouvre((int f, int b) x, (int f, int b) y) => (x.f == 0) == (y.f == 0) && (x.b == 0) == (y.b == 0);
+    var (vEntre, vSort) = Voulu(eid, true, cls);
+    if (startP is null) v0 = endP is null ? (vSort, vEntre) : v1;
+    if (endP is null) v1 = v0;
+    if (startP is null && endP is null) nOuverts++; else if (Ouvre(v0, v1)) nAccord++; else nDesaccord++;
+    // une chaussée à sens unique se construit dans le sens du trafic
+    bool versTo = v0.b == 0 || v1.b == 0, versFrom = v0.f == 0 || v1.f == 0;
+    int sensRoute = versTo && versFrom ? (sensDe.TryGetValue(eid, out var sw) ? sw.sens : 0) : versTo ? 1 : versFrom ? -1 : 0;
+    if (sensRoute == -1)
+    {
+        (startP, endP) = (endP, startP); (from, to) = (to, from); pts.Reverse();
+        (v0, v1) = ((v1.b, v1.f), (v0.b, v0.f));
+    }
+    if (sensRoute == 0 && endP is { } e0 && (startP is null || (startP is { } s9 && s9.node == 0 && e0.node != 0)))
     {
         (startP, endP) = (endP, startP);
         (from, to) = (to, from);
         pts.Reverse();
+        (v0, v1) = ((v1.b, v1.f), (v0.b, v0.f));
     }
     string? lastError = null;
     bool built = false;
@@ -385,20 +433,30 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
             (startP, endP) = (endP, startP);
             (from, to) = (to, from);
             pts.Reverse();
+            (v0, v1) = ((v1.b, v1.f), (v0.b, v0.f));
         }
         var res = BuildEdge(startP, endP, from, to, pts, look);
         if (res.skipped) { skipped++; built = true; break; }
         if (res.ok)
         {
             built = true; nItems += res.items; nRoads++;
-            foreach (var rd in lastCreated)
+            // du départ à l'arrivée ; la moitié proche de chaque carrefour prend les voies de ce carrefour
+            bool envers = lastCreated.Count > 0 && lastEnvers;
+            for (int ir = 0; ir < lastCreated.Count; ir++)
             {
+                var rd = lastCreated[ir];
+                if (sensDe.Count > 0)
+                {
+                    var (f, b) = ir * 2 < lastCreated.Count ? v0 : v1;
+                    rd.RoadType = new Token(Habillage.TypeVoies(envers ? b : f, envers ? f : b, cls));
+                }
                 // un tronçon est sur l'ouvrage si ses deux nœuds y sont
                 ouvrageAt.TryGetValue(rd.Node.Position, out var o0);
                 ouvrageAt.TryGetValue(rd.ForwardNode.Position, out var o1);
                 var ouv = o0 is not null && o0 == o1 ? o0 : "";
                 if (ouv == "pont") nPonts++; else if (ouv == "tunnel") nTunnels++;
                 hab?.Apply(rd, cls, ouv, vitesse);
+                if (sensDe.Count > 0) Habillage.Bords(rd);
             }
         }
         else lastError = res.error;
@@ -462,6 +520,7 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
         }
     }
     lastCreated = created;
+    lastEnvers = !fwd;
     return (true, false, created.Count, null);
 }
 
@@ -479,6 +538,7 @@ map.Save(mapDir, mapName, true);
 var reportPath = Opt("--report") ?? Path.Combine(mapDir, mapName + "_carrefours.csv");
 File.WriteAllText(reportPath, report.ToString(), Encoding.UTF8);
 Console.WriteLine($"{nRoads} routes ({nItems} tronçons), {placed.Count} prefabs posés, {attachErrors} raccords ratés, {skipped} tronçons trop courts ignorés.");
+Console.WriteLine($"Sens : {nAccord} routes dont les deux bouts s'accordent, {nDesaccord} en désaccord, {nOuverts} sans carrefour.");
 Console.WriteLine($"Ouvrages : {nPonts} tronçons de pont, {nTunnels} tronçons de trémie ou tunnel.");
 Console.WriteLine("Carrefours : " + string.Join(", ", stats.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}")));
 Console.WriteLine($"Rapport : {reportPath}. Pensez à Map > Recompute map dans l'éditeur.");
@@ -486,7 +546,7 @@ return 0;
 
 
 // ===================================================================================================
-record PrefabInfo(string Token, string PpdPath, float[] Bearings, float[] Dists, int[] Lanes)
+record PrefabInfo(string Token, string PpdPath, float[] Bearings, float[] Dists, (int entre, int sort)[] Voies)
 {
     public PrefabDescriptor? Descriptor { get; set; }
 }
@@ -519,9 +579,12 @@ static class Matcher
         return Quaternion.CreateFromAxisAngle(Vector3.UnitY, yawSign * thetaDeg * MathF.PI / 180);
     }
 
-    static int ExpectedLanes(string cls) => cls is "motorway" or "trunk" ? 2 : 1;
+    // écart de voies ; un sens présent d'un côté et absent de l'autre coûte bien plus qu'une voie en trop
+    static float EcartVoies((int entre, int sort) a, (int entre, int sort) b) =>
+        8 * (Math.Abs(a.entre - b.entre) + Math.Abs(a.sort - b.sort))
+        + ((a.entre == 0) != (b.entre == 0) ? 40 : 0) + ((a.sort == 0) != (b.sort == 0) ? 40 : 0);
 
-    public static (PrefabInfo, int, float, float)? Best(List<PrefabInfo> cat, List<(float bearing, string cls)> arms,
+    public static (PrefabInfo, int, float, float)? Best(List<PrefabInfo> cat, List<(float bearing, (int entre, int sort) voulu)> arms,
                                                          float radius, bool roundabout, float maxErr = 30)
     {
         int n = arms.Count;
@@ -549,11 +612,11 @@ static class Matcher
                 {
                     int k = order[(i + m) % n];
                     err = Math.Max(err, AngDiff(sorted[i].bearing, p.Bearings[k] + theta));
-                    lanes += Math.Abs(p.Lanes[k] - ExpectedLanes(sorted[i].cls));
+                    lanes += EcartVoies(p.Voies[k], sorted[i].voulu);
                 }
                 if (err > maxErr) continue;
                 float size = Math.Abs(p.Dists.Average() - radius);
-                float cost = err + 8 * lanes + 0.3f * size;
+                float cost = err + lanes + 0.3f * size;
                 if (cost < bestCost) { bestCost = cost; best = (p, m, theta, err); }
             }
         }
@@ -576,8 +639,8 @@ static class PrefabCatalog
         var c = w.Aggregate(Vector3.Zero, (s, x) => s + x) / n;
         var b = w.Select(x => Matcher.Bearing(x - c)).ToArray();
         var d = w.Select(x => Vector2.Distance(new(x.X, x.Z), new(c.X, c.Z))).ToArray();
-        var lanes = ppd.Nodes.Select(x => Math.Max(x.InputLines.Count(l => l >= 0), x.OutputLines.Count(l => l >= 0))).ToArray();
-        if (lanes.Any(l => l == 0)) return null;
+        var lanes = ppd.Nodes.Select(x => (entre: x.InputLines.Count(l => l >= 0), sort: x.OutputLines.Count(l => l >= 0))).ToArray();
+        if (lanes.Any(l => l is (0, 0))) return null;
         return new PrefabInfo(token, ppdPath, b, d, lanes) { Descriptor = ppd };
     }
 

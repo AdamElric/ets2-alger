@@ -119,13 +119,6 @@
      "rail"
     ],
     "defaut": null
-   },
-   "road_type_double": {
-    "classe": "road",
-    "motifs": [
-     "^template22$"
-    ],
-    "defaut": null
    }
   },
   "primary": {
@@ -178,13 +171,6 @@
      "^fr_city",
      "curb|kerb",
      "^fr_sh_15$"
-    ],
-    "defaut": null
-   },
-   "road_type_double": {
-    "classe": "road",
-    "motifs": [
-     "^template22$"
     ],
     "defaut": null
    }
@@ -241,13 +227,6 @@
      "^fr_sh_15$"
     ],
     "defaut": null
-   },
-   "road_type_double": {
-    "classe": "road",
-    "motifs": [
-     "^template22$"
-    ],
-    "defaut": null
    }
   },
   "tertiary": {
@@ -298,13 +277,6 @@
      "^fr_sh_15$",
      "^fr_city",
      "curb|kerb"
-    ],
-    "defaut": null
-   },
-   "road_type_double": {
-    "classe": "road",
-    "motifs": [
-     "^template22$"
     ],
     "defaut": null
    }

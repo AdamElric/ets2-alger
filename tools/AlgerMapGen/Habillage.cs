@@ -110,7 +110,7 @@ static class GameCatalog
 class Habillage
 {
     public record Classe(string? RoadType, string? Look, string? Variant, string? LeftEdge, string? RightEdge,
-                         string? Railing, bool Dual, string? TrafficRule, string? RoadTypeDouble);
+                         string? Railing, bool Dual, string? TrafficRule);
     public Dictionary<string, Classe> Classes = new();
     public string? RailingPont, RailingTunnel;
     public Dictionary<int, string> RegleVitesse = new();   // km/h -> traffic_rule
@@ -126,7 +126,7 @@ class Habillage
         {
             var e = c.Value;
             h.Classes[c.Name] = new Classe(S(e, "road_type"), S(e, "look"), S(e, "variant"), S(e, "left_edge"),
-                S(e, "right_edge"), S(e, "railing"), e.TryGetProperty("dual", out var du) && du.GetBoolean(), S(e, "traffic_rule"), S(e, "road_type_double"));
+                S(e, "right_edge"), S(e, "railing"), e.TryGetProperty("dual", out var du) && du.GetBoolean(), S(e, "traffic_rule"));
         }
         if (d.RootElement.TryGetProperty("pont", out var p)) h.RailingPont = S(p, "railing");
         if (d.RootElement.TryGetProperty("tunnel", out var t)) h.RailingTunnel = S(t, "railing");
@@ -136,9 +136,31 @@ class Habillage
         return h;
     }
 
-    // doubleSens : route sans chaussée jumelle (scripts/27_sens.py)
-    public string? TypeFor(string cls, bool doubleSens = false) =>
-        !Classes.TryGetValue(cls, out var c) ? null : doubleSens ? c.RoadTypeDouble ?? c.RoadType : c.RoadType;
+    public string? TypeFor(string cls) => Classes.TryGetValue(cls, out var c) ? c.RoadType : null;
+
+    // Gabarit français selon les voies : f dans le sens de la route, b à contresens. Une chaussée à sens
+    // unique n'a que des voies « de droite » : sa route doit aller dans le sens du trafic.
+    public static string TypeVoies(int f, int b, string cls)
+    {
+        bool rapide = cls is "motorway" or "trunk";
+        if (b == 0 || f == 0)
+            return Math.Max(f, b) switch { <= 1 => "template32", 2 => rapide ? "template14" : "fr1", 3 => "template16", 4 => "template20", _ => "ger28" };
+        return (f, b) switch
+        {
+            (1, 1) => "template22",
+            (2, 1) => "template24",
+            (1, 2) => "template25",
+            (>= 3, >= 3) => "template17",
+            _ => cls == "motorway" ? "template15" : "template28",
+        };
+    }
+
+    // bords prévus par le jeu pour ces gabarits
+    public static void Bords(Road r)
+    {
+        var bord = r.RoadType.ToString() is "template14" or "template15" or "template16" or "template17" ? "fr_sh_45" : "fr_sh_15";
+        foreach (var s in new[] { r.Left, r.Right }) { s.LeftEdge = "fr_sh_15"; s.RightEdge = bord; }
+    }
 
     static void Rail(RoadSide side, string token)
     {
