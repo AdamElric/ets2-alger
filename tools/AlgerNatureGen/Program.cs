@@ -221,6 +221,7 @@ if (!skip.Contains("carte"))
     Console.WriteLine($"{n} zones de la carte UI");
 }
 
+KdopCalc.Compute(map);
 map.Save(outDir, outName, true);
 Console.WriteLine($"Carte écrite dans {Path.Combine(outDir, outName)}. Pensez à Map > Recompute map dans l'éditeur.");
 return 0;

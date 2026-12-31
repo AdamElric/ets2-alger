@@ -82,6 +82,7 @@ if (!root.TryGetProperty("junctions", out var junctionsEl))
         for (int i = 2; i < pts.Count; i++) road = road.Append(pts[i]);
         n++;
     }
+    KdopCalc.Compute(map);
     map.Save(mapDir, mapName, true);
     Console.WriteLine($"{n} routes écrites (ancien format, sans carrefours).");
     return 0;
@@ -465,6 +466,7 @@ static Vector2 XZ(Vector3 v) => new(v.X, v.Z);
 // L'éditeur 1.62 refuse les prefabs sans apparence ni variante (« Unknown look name '' ») :
 // on prend celles du modèle .pmd, « default » s'il existe, sinon la première.
 if (Opt("--game") is string gdir) PrefabCatalog.FillLooks(map, PrefabCatalog.OpenGame(gdir));
+KdopCalc.Compute(map);
 map.Save(mapDir, mapName, true);
 var reportPath = Opt("--report") ?? Path.Combine(mapDir, mapName + "_carrefours.csv");
 File.WriteAllText(reportPath, report.ToString(), Encoding.UTF8);
