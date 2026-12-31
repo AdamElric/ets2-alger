@@ -340,11 +340,15 @@ Console.WriteLine($"{nPanneaux} panneaux posés.");
 
 // --- Routes ------------------------------------------------------------------------------------
 int nRoads = 0, nItems = 0, attachErrors = 0, skipped = 0;
+var doubleSens = new HashSet<int>();
+if (Opt("--sens") is string sensPath)
+    using (var sd = JsonDocument.Parse(File.ReadAllText(sensPath)))
+        foreach (var x in sd.RootElement.GetProperty("double_sens").EnumerateArray()) doubleSens.Add(x.GetInt32());
 foreach (var e in root.GetProperty("edges").EnumerateArray())
 {
     int eid = e.GetProperty("id").GetInt32();
     string cls = e.TryGetProperty("class", out var ce) ? ce.GetString()! : "";
-    var look = new Token(hab?.TypeFor(cls) ?? e.GetProperty("road_look").GetString()!);
+    var look = new Token(hab?.TypeFor(cls, doubleSens.Contains(eid)) ?? e.GetProperty("road_look").GetString()!);
     var pts = e.GetProperty("points").EnumerateArray().Select(V).ToList();
     // ponts et trémies (scripts/21_ouvrages.py) : type d'ouvrage de chaque point
     var ouvrageAt = new Dictionary<Vector3, string>();

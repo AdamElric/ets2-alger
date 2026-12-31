@@ -220,7 +220,7 @@
     "_doc": "Terrain posé de chaque côté des routes (générateur C#), selon la classe à 15 m du bord.",
     "distance_echantillon_m": 15,
     "largeur_terrain_m": {
-      "urbain": 0,
+      "urbain": 25,
       "jardin": 12,
       "herbe_seche": 25,
       "maquis": 25,
@@ -229,8 +229,8 @@
       "roche": 15,
       "sable": 10,
       "cultures": 25,
-      "mer": 0,
-      "eau_douce": 0
+      "mer": 6,
+      "eau_douce": 6
     }
   },
   "carte_ui": {

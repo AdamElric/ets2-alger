@@ -11,7 +11,8 @@
 // Usage :
 //   dotnet run --project tools/AlgerNatureGen -- <carte.mbd> <data/processed/nature> <config/nature.json>
 //       [--sans arbres|mer|dalles|bords|carte ...] [--max-arbres N] [--distance-max N|tout]
-//       [--sortie <dossier map> <nom>]
+//       [--sortie <dossier map> <nom>] [--reseau <network_game.json>]
+// --reseau : pas de terrain au bord des ponts et des trémies décrits dans ce réseau.
 // --distance-max : arbres de bois et de jardins privés gardés jusqu'à N m d'une route (défaut :
 // generateur.distance_max_m de la config) ; ceux des rues, des parcs publics et d'OSM restent.
 // Par défaut la carte est réécrite à sa place. Ensuite, dans l'éditeur : Map > Recompute map.
@@ -35,6 +36,7 @@ var cfg = cfgDoc.RootElement;
 var skip = new HashSet<string>();
 int maxTrees = int.MaxValue;
 float? maxDist = null;
+string? reseau = null;
 if (cfg.TryGetProperty("generateur", out var gen) && gen.TryGetProperty("distance_max_m", out var dm)
     && dm.ValueKind == JsonValueKind.Number) maxDist = dm.GetSingle();
 string outDir = Path.GetDirectoryName(mbd)!, outName = Path.GetFileNameWithoutExtension(mbd);
@@ -43,6 +45,7 @@ for (int i = 3; i < args.Length; i++)
     if (args[i] == "--sans") { while (i + 1 < args.Length && !args[i + 1].StartsWith("--")) skip.Add(args[++i]); }
     else if (args[i] == "--max-arbres") maxTrees = int.Parse(args[++i]);
     else if (args[i] == "--distance-max") { var v = args[++i]; maxDist = v == "tout" ? null : float.Parse(v); }
+    else if (args[i] == "--reseau") reseau = args[++i];
     else if (args[i] == "--sortie") { outDir = args[++i]; outName = args[++i]; }
 }
 
@@ -167,8 +170,55 @@ if (!skip.Contains("bords"))
         if (col < 0 || row < 0 || col >= W || row >= H) return "urbain";
         return codeName[grid[row * W + col]];
     }
+    // points des ponts et trémies : leurs tronçons gardent un terrain nul
+    var ouvrages = new HashSet<(int, int)>();
+    (int, int) Cle(float x, float z) => ((int)MathF.Round(x), (int)MathF.Round(z));
+    if (reseau is not null)
+        using (var rd = ReadJson(reseau))
+            foreach (var e in rd.RootElement.GetProperty("edges").EnumerateArray())
+                if (e.TryGetProperty("ouvrages", out var ouvs))
+                {
+                    var pts = e.GetProperty("points");
+                    foreach (var o in ouvs.EnumerateArray())
+                        for (int k = o.GetProperty("i0").GetInt32(); k <= o.GetProperty("i1").GetInt32() && k < pts.GetArrayLength(); k++)
+                        {
+                            var p = V(pts[k]);
+                            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) ouvrages.Add(Cle(p.X + i, p.Z + j));
+                        }
+                }
+    bool SurOuvrage(Vector3 p) => ouvrages.Contains(Cle(p.X, p.Z));
+    // distance latérale à la route voisine : le terrain s'arrête à mi-chemin pour ne pas la recouvrir
+    var toutes = map.MapItems.Values.OfType<Road>().ToList();
+    var voisines = new Dictionary<(int, int), List<Road>>();
+    (int, int) Case(Vector3 p) => ((int)MathF.Floor(p.X / 50), (int)MathF.Floor(p.Z / 50));
+    foreach (var r in toutes)
+    {
+        var c = Case((r.Node.Position + r.ForwardNode.Position) / 2);
+        if (!voisines.TryGetValue(c, out var l)) voisines[c] = l = new();
+        l.Add(r);
+    }
+    float EcartVoisine(Road road, Vector3 mid, Vector3 dir, Vector3 vers)
+    {
+        float best = float.MaxValue;
+        var c = Case(mid);
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
+            if (voisines.TryGetValue((c.Item1 + i, c.Item2 + j), out var l))
+                foreach (var r in l)
+                {
+                    if (r == road) continue;
+                    Vector3 a = r.Node.Position - mid, b = r.ForwardNode.Position - mid;
+                    float la = Vector3.Dot(a, dir), lb = Vector3.Dot(b, dir), va = Vector3.Dot(a, vers), vb = Vector3.Dot(b, vers);
+                    if (MathF.Min(la, lb) > road.Length / 2 || MathF.Max(la, lb) < -road.Length / 2) continue;
+                    float t = MathF.Abs(lb - la) < 0.01f ? 0.5f : Math.Clamp(-la / (lb - la), 0f, 1f);
+                    float v = va + (vb - va) * t;
+                    if (v > 5) best = MathF.Min(best, v);
+                }
+        return best;
+    }
+    const float demiChaussee = 5f;
+    int nOuvrages = 0;
     int n = 0, nSides = 0;
-    foreach (var road in map.MapItems.Values.OfType<Road>().ToList())
+    foreach (var road in toutes)
     {
         var a = road.Node.Position; var b = road.ForwardNode.Position;
         var dir = new Vector3(b.X - a.X, 0, b.Z - a.Z);
@@ -176,12 +226,14 @@ if (!skip.Contains("bords"))
         dir = Vector3.Normalize(dir);
         var left = new Vector3(dir.Z, 0, -dir.X);   // X est, Z sud : à gauche du sens de la route
         var mid = (a + b) / 2;
+        if (SurOuvrage(a) && SurOuvrage(b)) { nOuvrages++; continue; }
         foreach (var (side, sign) in new[] { (road.Left, 1f), (road.Right, -1f) })
         {
             var name = ClassAt(mid + left * sign * dist);
             if (side.Terrain.Size > 0) continue;   // déjà réglé : on garde
             float w = widths.TryGetProperty(name, out var wv) ? wv.GetSingle() : 0;
-            if (w <= 0) continue;
+            w = MathF.Min(w, EcartVoisine(road, mid, dir, left * sign) / 2 - demiChaussee);
+            if (w < 1) continue;
             side.Terrain.Size = w;
             side.Terrain.CalculateQuadGrid(road.Resolution, road.Length);
             var cls = classes.GetProperty(name);
@@ -199,7 +251,7 @@ if (!skip.Contains("bords"))
         }
         n++;
     }
-    Console.WriteLine($"bords de route : {nSides} côtés réglés sur {n} tronçons");
+    Console.WriteLine($"bords de route : {nSides} côtés réglés sur {n} tronçons, {nOuvrages} tronçons d'ouvrage laissés sans terrain");
 }
 
 // --- carte UI

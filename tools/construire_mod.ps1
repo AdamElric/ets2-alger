@@ -26,6 +26,7 @@ dotnet run -c Release --project $gen -- $net "$Travail\map_essai" alger --game $
 
 Write-Host "2/6 Choix de l'habillage des routes"
 python scripts\22_habillage.py --catalog "$Travail\game_catalog.json" --out "$Travail\habillage_resolu.json"
+python scripts\27_sens.py --network $net --out "$Travail\sens.json"
 
 Write-Host "3/6 Pays, villes et entreprises"
 python scripts\24_mod_defs.py --catalog "$Travail\game_catalog.json" --network $net --mod "$Travail\mod" --out "$Travail\entreprises_resolues.json"
@@ -33,13 +34,13 @@ python scripts\24_mod_defs.py --catalog "$Travail\game_catalog.json" --network $
 Write-Host "4/6 Carte : routes, carrefours, sites, panneaux"
 Remove-Item -Recurse -Force "$Travail\map" -ErrorAction SilentlyContinue
 dotnet run -c Release --project $gen -- $net "$Travail\map" alger --game $Jeu `
-    --habillage "$Travail\habillage_resolu.json" --entreprises "$Travail\entreprises_resolues.json" --report "$Travail\rapport_carrefours.csv"
+    --habillage "$Travail\habillage_resolu.json" --sens "$Travail\sens.json" --entreprises "$Travail\entreprises_resolues.json" --report "$Travail\rapport_carrefours.csv"
 if (-not $SansNature) {
     Write-Host "   nature (AlgerNatureGen) : sol, arbres, côte et mer"
     $natOpts = @()
     if ($MaxArbres -gt 0) { $natOpts += @("--max-arbres", "$MaxArbres") }
     if ($DistanceMax -ne "") { $natOpts += @("--distance-max", $DistanceMax) }
-    dotnet run -c Release --project tools\AlgerNatureGen -- "$Travail\map\alger.mbd" data\processed\nature config\nature.json @natOpts
+    dotnet run -c Release --project tools\AlgerNatureGen -- "$Travail\map\alger.mbd" data\processed\nature config\nature.json --reseau $net @natOpts
 }
 
 $modeles = @()

@@ -110,7 +110,7 @@ static class GameCatalog
 class Habillage
 {
     public record Classe(string? RoadType, string? Look, string? Variant, string? LeftEdge, string? RightEdge,
-                         string? Railing, bool Dual, string? TrafficRule);
+                         string? Railing, bool Dual, string? TrafficRule, string? RoadTypeDouble);
     public Dictionary<string, Classe> Classes = new();
     public string? RailingPont, RailingTunnel;
     public Dictionary<int, string> RegleVitesse = new();   // km/h -> traffic_rule
@@ -126,7 +126,7 @@ class Habillage
         {
             var e = c.Value;
             h.Classes[c.Name] = new Classe(S(e, "road_type"), S(e, "look"), S(e, "variant"), S(e, "left_edge"),
-                S(e, "right_edge"), S(e, "railing"), e.TryGetProperty("dual", out var du) && du.GetBoolean(), S(e, "traffic_rule"));
+                S(e, "right_edge"), S(e, "railing"), e.TryGetProperty("dual", out var du) && du.GetBoolean(), S(e, "traffic_rule"), S(e, "road_type_double"));
         }
         if (d.RootElement.TryGetProperty("pont", out var p)) h.RailingPont = S(p, "railing");
         if (d.RootElement.TryGetProperty("tunnel", out var t)) h.RailingTunnel = S(t, "railing");
@@ -136,7 +136,9 @@ class Habillage
         return h;
     }
 
-    public string? TypeFor(string cls) => Classes.TryGetValue(cls, out var c) ? c.RoadType : null;
+    // doubleSens : route sans chaussée jumelle (scripts/27_sens.py)
+    public string? TypeFor(string cls, bool doubleSens = false) =>
+        !Classes.TryGetValue(cls, out var c) ? null : doubleSens ? c.RoadTypeDouble ?? c.RoadType : c.RoadType;
 
     static void Rail(RoadSide side, string token)
     {

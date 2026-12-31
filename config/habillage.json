@@ -45,6 +45,7 @@
    "right_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_45$",
      "^fr_hw_sh",
      "^fr_sh_30$",
      "^fr_sh_15$",
@@ -69,6 +70,7 @@
    "road_type": {
     "classe": "road",
     "motifs": [
+     "^fr1$",
      "^fr.*(2x2|2_2|expr|express)",
      "(2x2|2_2)",
      "^fr.*(hw|highway)"
@@ -117,6 +119,13 @@
      "rail"
     ],
     "defaut": null
+   },
+   "road_type_double": {
+    "classe": "road",
+    "motifs": [
+     "^template22$"
+    ],
+    "defaut": null
    }
   },
   "primary": {
@@ -155,6 +164,7 @@
    "left_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb",
      "^fr_sh_15$"
@@ -164,9 +174,17 @@
    "right_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb",
      "^fr_sh_15$"
+    ],
+    "defaut": null
+   },
+   "road_type_double": {
+    "classe": "road",
+    "motifs": [
+     "^template22$"
     ],
     "defaut": null
    }
@@ -207,6 +225,7 @@
    "left_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb",
      "^fr_sh_15$"
@@ -216,9 +235,17 @@
    "right_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb",
      "^fr_sh_15$"
+    ],
+    "defaut": null
+   },
+   "road_type_double": {
+    "classe": "road",
+    "motifs": [
+     "^template22$"
     ],
     "defaut": null
    }
@@ -259,6 +286,7 @@
    "left_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb"
     ],
@@ -267,8 +295,16 @@
    "right_edge": {
     "classe": "edge",
     "motifs": [
+     "^fr_sh_15$",
      "^fr_city",
      "curb|kerb"
+    ],
+    "defaut": null
+   },
+   "road_type_double": {
+    "classe": "road",
+    "motifs": [
+     "^template22$"
     ],
     "defaut": null
    }
