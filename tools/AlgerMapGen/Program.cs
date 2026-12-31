@@ -465,7 +465,11 @@ static Vector2 XZ(Vector3 v) => new(v.X, v.Z);
 
 // L'éditeur 1.62 refuse les prefabs sans apparence ni variante (« Unknown look name '' ») :
 // on prend celles du modèle .pmd, « default » s'il existe, sinon la première.
-if (Opt("--game") is string gdir) PrefabCatalog.FillLooks(map, PrefabCatalog.OpenGame(gdir));
+if (Opt("--game") is string gdir)
+{
+    PrefabCatalog.FillLooks(map, PrefabCatalog.OpenGame(gdir));
+    PrefabCatalog.FillRoadLooks(map, PrefabCatalog.OpenGame(gdir));
+}
 KdopCalc.Compute(map);
 map.Save(mapDir, mapName, true);
 var reportPath = Opt("--report") ?? Path.Combine(mapDir, mapName + "_carrefours.csv");
@@ -619,6 +623,73 @@ static class PrefabCatalog
             fixedN++;
         }
         Console.WriteLine($"Apparences des prefabs : {fixedN} réglés, {missing} sans modèle lisible.");
+    }
+
+    // (looks, variantes) d'un modèle .pmd, lus dans l'en-tête comme pour les prefabs
+    static (List<Token> looks, List<Token> vars)? PmdLooks(IFileSystem fs, string path)
+    {
+        if (!fs.FileExists(path)) return null;
+        try
+        {
+            var b = fs.ReadAllBytes(path);
+            int nLook = BitConverter.ToInt32(b, 8), nVar = BitConverter.ToInt32(b, 16);
+            int offLook = BitConverter.ToInt32(b, 0x24), offVar = BitConverter.ToInt32(b, 0x28);
+            return (Enumerable.Range(0, nLook).Select(i => new Token(BitConverter.ToUInt64(b, offLook + 8 * i))).ToList(),
+                    Enumerable.Range(0, nVar).Select(i => new Token(BitConverter.ToUInt64(b, offVar + 8 * i))).ToList());
+        }
+        catch { return null; }
+    }
+
+    // Routes à gabarit (road_look template_right/left) : sans look ni variante, le jeu ne dessine
+    // rien et la route n'a pas de collision. On prend le premier look du gabarit et une variante
+    // à ligne discontinue si elle existe.
+    public static void FillRoadLooks(Map map, IFileSystem fs)
+    {
+        var tpl = new Dictionary<string, (string? right, string? left)>();
+        foreach (var sii in fs.GetFiles("/def/world").Where(f => Regex.IsMatch(f, @"road_look.*\.sii$")))
+        {
+            try
+            {
+                foreach (var u in SiiFile.Open(sii, fs, true).Units.Where(u => u.Class == "road_look"))
+                {
+                    u.Attributes.TryGetValue("template_right", out var tr);
+                    u.Attributes.TryGetValue("template_left", out var tl);
+                    var name = u.Name.StartsWith("road.") ? u.Name[5..] : u.Name;
+                    tpl[name] = (tr as string, tl as string);
+                }
+            }
+            catch (Exception ex) { Console.Error.WriteLine($"lecture {sii} : {ex.Message}"); }
+        }
+        string[] prefVar = { "broken_fr", "broken", "default", "city" };
+        var cache = new Dictionary<string, (Token look, Token variant)?>();
+        (Token, Token)? Pick(string? pmd)
+        {
+            if (pmd is null) return null;
+            if (cache.TryGetValue(pmd, out var c)) return c;
+            (Token, Token)? r = null;
+            if (PmdLooks(fs, pmd) is { } lv && lv.looks.Count > 0 && lv.vars.Count > 0)
+                r = (lv.looks[0], prefVar.Select(p => lv.vars.FirstOrDefault(t => t.ToString() == p)).FirstOrDefault(t => t.Value != 0, lv.vars[0]));
+            return cache[pmd] = r;
+        }
+        int fixedN = 0, missing = 0;
+        foreach (var road in map.MapItems.Values.OfType<Road>())
+        {
+            if (!tpl.TryGetValue(road.RoadType.ToString(), out var t) || t.right is null) { missing++; continue; }
+            var right = Pick(t.right);
+            var left = Pick(t.left ?? t.right);
+            if (right is { } rv)
+            {
+                if (string.IsNullOrEmpty(road.Right.Look.ToString())) road.Right.Look = rv.Item1;
+                if (string.IsNullOrEmpty(road.Right.Variant.ToString())) road.Right.Variant = rv.Item2;
+            }
+            if (left is { } lv2)
+            {
+                if (string.IsNullOrEmpty(road.Left.Look.ToString())) road.Left.Look = lv2.Item1;
+                if (string.IsNullOrEmpty(road.Left.Variant.ToString())) road.Left.Variant = lv2.Item2;
+            }
+            if (right is null) missing++; else fixedN++;
+        }
+        Console.WriteLine($"Apparences des routes : {fixedN} réglées, {missing} sans gabarit lisible.");
     }
     static MultiFs? gameFs;
     public static MultiFs OpenGame(string gameDir) => gameFs ??= new MultiFs(Directory.GetFiles(gameDir, "*.scs")
