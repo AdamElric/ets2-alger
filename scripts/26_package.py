@@ -43,7 +43,8 @@ def add_tree(src, dest_prefix, skip=(".blend", ".blend1", ".pim", ".pit", ".pis"
 
 
 m = pathlib.Path(args.map)
-files[f"map/{args.map_name}.mbd"] = m / f"{args.map_name}.mbd"
+if (m / f"{args.map_name}.mbd").exists():  # carte « europe » : on garde le .mbd du jeu, secteurs seuls
+    files[f"map/{args.map_name}.mbd"] = m / f"{args.map_name}.mbd"
 add_tree(m / args.map_name, f"map/{args.map_name}/")
 add_tree(pathlib.Path(args.defs) / "def", "def/")
 if args.panneaux:
