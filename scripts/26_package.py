@@ -27,6 +27,7 @@ ap.add_argument("--panneaux", default=None)
 ap.add_argument("--modeles", nargs="*", default=[])
 ap.add_argument("--def-world", nargs="*", default=[], help="autres définitions à mettre dans def/world/ (ex. model.alger_nature.sii)")
 ap.add_argument("--version", default="0.1")
+ap.add_argument("--version-jeu", default="1.62", help="version majeure du jeu visée, ex. 1.62 : le manifest déclare « 1.62.* » (seul joker admis par le jeu : « .* » final)")
 ap.add_argument("--out", default="alger.scs")
 ap.add_argument("--dossier", default=None, help="écrit aussi le mod décompressé ici (pour le dossier mod/ en test)")
 args = ap.parse_args()
@@ -65,8 +66,7 @@ mod_package : .package_name
 	category[]: "map"
 	icon: "icon.jpg"
 	description_file: "description.txt"
-	compatible_versions[]: "1.5*.*"
-	compatible_versions[]: "1.6*.*"
+	compatible_versions[]: "{args.version_jeu}.*"
 }}
 }}
 '''
