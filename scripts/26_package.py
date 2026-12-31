@@ -66,6 +66,7 @@ mod_package : .package_name
 	icon: "icon.jpg"
 	description_file: "description.txt"
 	compatible_versions[]: "1.5*.*"
+	compatible_versions[]: "1.6*.*"
 }}
 }}
 '''

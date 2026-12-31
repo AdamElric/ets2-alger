@@ -90,7 +90,9 @@ def set_material(mat, effect, meshes, tex_png=None, tex_dir=None):
         img = bpy.data.images.load(tex_png)
         img.file_format = "TARGA"
         tga = os.path.join(tex_dir, pathlib.Path(tex_png).stem + ".tga")
-        img.save(filepath=tga)
+        # img.save(filepath=...) garde le format source (PNG) : on fixe le chemin brut puis save()
+        img.filepath_raw = tga
+        img.save()
         tex_path = "//" + os.path.relpath(tga, project).replace(os.sep, "/")
         try:
             mat.scs_props.shader_texture_base = tex_path

@@ -1,4 +1,4 @@
-# Construit le mod « Alger » sur le PC Windows du joueur, de bout en bout.
+﻿# Construit le mod « Alger » sur le PC Windows du joueur, de bout en bout.
 #
 # Prérequis : .NET 10 SDK, Python 3.11+ (pip install geopandas networkx pillow trimesh shapely),
 # Euro Truck Simulator 2, et les SCS Conversion Tools (https://modding.scssoft.com/wiki/Documentation/Tools/Conversion_Tools).
@@ -51,7 +51,7 @@ if ($Conversion -ne "") {
     New-Item -ItemType Directory -Force $base | Out-Null
     Copy-Item -Recurse -Force "assets\pix\model" $base
     if (-not $SansNature) { Copy-Item -Recurse -Force "assets\pix_nature\model" $base }
-    Push-Location $Conversion; cmd /c convert.cmd; Pop-Location
+    Push-Location $Conversion; cmd /c "`"$(Join-Path $Conversion 'convert.cmd')`""; Pop-Location  # chemin complet : NoDefaultCurrentDirectoryInExePath peut bloquer « convert.cmd » seul
     $modeles = @((Join-Path $Conversion "rsrc\base\@cache"))
 } else {
     Write-Host "5/6 (sauté : pas de -Conversion, les panneaux manqueront)"

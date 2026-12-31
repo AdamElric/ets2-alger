@@ -124,7 +124,9 @@ for mat in list(bpy.data.materials):
         img = bpy.data.images.load(src)
         img.file_format = "TARGA"
         tga = os.path.join(tex_dir, base + ".tga")
-        img.save_render(tga) if False else img.save(filepath=tga)
+        # img.save(filepath=...) garde le format source (PNG) : on fixe le chemin brut puis save()
+        img.filepath_raw = tga
+        img.save()
         tex_path = "//" + os.path.relpath(tga, project).replace(os.sep, "/")  # "//" : relatif au projet SCS
         try:
             mat.scs_props.shader_texture_base = tex_path
