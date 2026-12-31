@@ -462,6 +462,9 @@ foreach (var e in root.GetProperty("edges").EnumerateArray())
 
 static Vector2 XZ(Vector3 v) => new(v.X, v.Z);
 
+// L'éditeur 1.62 refuse les prefabs sans apparence ni variante (« Unknown look name '' ») :
+// on prend celles du modèle .pmd, « default » s'il existe, sinon la première.
+if (Opt("--game") is string gdir) PrefabCatalog.FillLooks(map, PrefabCatalog.OpenGame(gdir));
 map.Save(mapDir, mapName, true);
 var reportPath = Opt("--report") ?? Path.Combine(mapDir, mapName + "_carrefours.csv");
 File.WriteAllText(reportPath, report.ToString(), Encoding.UTF8);
@@ -568,6 +571,53 @@ static class PrefabCatalog
         return new PrefabInfo(token, ppdPath, b, d, lanes) { Descriptor = ppd };
     }
 
+    // apparences (looks) et variantes d'un modèle .pmd : jetons de 8 octets aux décalages lus dans l'en-tête
+    // (u32 version, matériaux, looks, pièces, variantes, ... ; u32 décalage des looks en 0x24, des variantes en 0x28)
+    public static void FillLooks(Map map, IFileSystem fs)
+    {
+        var models = new Dictionary<string, string>();
+        foreach (var sii in new[] { "/def/world/prefab.sii" }.Concat(fs.GetFiles("/def/world").Where(f => Regex.IsMatch(f, @"prefab\..*\.sii$"))))
+        {
+            try
+            {
+                foreach (var u in SiiFile.Open(sii, fs, true).Units.Where(u => u.Class == "prefab_model"))
+                    if (u.Attributes.TryGetValue("model_desc", out var md) && md is string mp)
+                        models[u.Name.StartsWith("prefab.") ? u.Name[7..] : u.Name] = mp;
+            }
+            catch { }
+        }
+        var cache = new Dictionary<string, (Token look, Token variant)?>();
+        int fixedN = 0, missing = 0;
+        foreach (var p in map.MapItems.Values.OfType<Prefab>())
+        {
+            var key = p.Model.ToString();
+            if (!cache.TryGetValue(key, out var lv))
+            {
+                lv = null;
+                if (models.TryGetValue(key, out var mp) && fs.FileExists(mp))
+                {
+                    try
+                    {
+                        var b = fs.ReadAllBytes(mp);
+                        int nLook = BitConverter.ToInt32(b, 8), nVar = BitConverter.ToInt32(b, 16);
+                        int offLook = BitConverter.ToInt32(b, 0x24), offVar = BitConverter.ToInt32(b, 0x28);
+                        var looks = Enumerable.Range(0, nLook).Select(i => new Token(BitConverter.ToUInt64(b, offLook + 8 * i))).ToList();
+                        var vars = Enumerable.Range(0, nVar).Select(i => new Token(BitConverter.ToUInt64(b, offVar + 8 * i))).ToList();
+                        if (looks.Count > 0 && vars.Count > 0)
+                            lv = (looks.FirstOrDefault(t => t.ToString() == "default", looks[0]),
+                                  vars.FirstOrDefault(t => t.ToString() == "default", vars[0]));
+                    }
+                    catch { }
+                }
+                cache[key] = lv;
+            }
+            if (lv is not { } v) { missing++; continue; }
+            if (string.IsNullOrEmpty(p.Look.ToString())) p.Look = v.look;
+            if (string.IsNullOrEmpty(p.Variant.ToString())) p.Variant = v.variant;
+            fixedN++;
+        }
+        Console.WriteLine($"Apparences des prefabs : {fixedN} réglés, {missing} sans modèle lisible.");
+    }
     static MultiFs? gameFs;
     public static MultiFs OpenGame(string gameDir) => gameFs ??= new MultiFs(Directory.GetFiles(gameDir, "*.scs")
             .Where(f => !Path.GetFileName(f).StartsWith("locale"))
