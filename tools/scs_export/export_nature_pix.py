@@ -86,6 +86,8 @@ def set_material(mat, effect, meshes, tex_png=None, tex_dir=None):
     except Exception as e:  # nœuds de prévisualisation : sans effet sur l'export
         print("  (prévisualisation ignorée :", type(e).__name__, ")")
     mat.scs_props["mat_effect_name"] = effect
+    if effect.startswith("eut2.dif"):  # écorce et feuilles mates : sinon le soleil les blanchit
+        mat.scs_props["shader_attribute_specular"] = (0.03, 0.03, 0.03)
     if tex_png:
         img = bpy.data.images.load(tex_png)
         img.file_format = "TARGA"

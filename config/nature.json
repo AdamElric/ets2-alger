@@ -233,6 +233,11 @@
       "eau_douce": 6
     }
   },
+  "fond_de_sol": {
+    "_doc": "Carreaux de 50 m posés dans les cases sans terrain à moins de portee_m d'une route, sous le niveau des chaussées voisines.",
+    "portee_m": 150,
+    "sous_la_route_m": 0.5
+  },
   "carte_ui": {
     "_doc": "Couleur des zones de la carte du jeu (indice de couleur MapArea, à vérifier dans l'éditeur).",
     "mer": 0,

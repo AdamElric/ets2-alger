@@ -32,7 +32,7 @@ Look {
         Attribute {
             Format: FLOAT3
             Tag: "specular"
-            Value: ( 1.0 1.0 1.0 )
+            Value: ( 0.03 0.03 0.03 )
         }
         Attribute {
             Format: FLOAT
@@ -68,7 +68,7 @@ Look {
         Attribute {
             Format: FLOAT3
             Tag: "specular"
-            Value: ( 1.0 1.0 1.0 )
+            Value: ( 0.03 0.03 0.03 )
         }
         Attribute {
             Format: FLOAT
@@ -104,7 +104,7 @@ Look {
         Attribute {
             Format: FLOAT3
             Tag: "specular"
-            Value: ( 1.0 1.0 1.0 )
+            Value: ( 0.03 0.03 0.03 )
         }
         Attribute {
             Format: FLOAT

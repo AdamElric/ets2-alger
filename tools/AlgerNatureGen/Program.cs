@@ -3,6 +3,7 @@
 //   - mer (dalles algmer_XXYY au niveau de la mer, shader d'eau du jeu) ;
 //   - carreaux de terrain (BezierPatch 50 m) hors des rues et des bâtiments ;
 //   - terrain des bords de route selon la classe de sol à 15 m ;
+//   - fond de sol : carreaux qui bouchent les cases sans terrain près des routes (ville, bords) ;
 //   - zones de la carte UI (mer, parcs, forêts).
 // Les données viennent de scripts/17_nature.py (data/processed/nature/) et les paramètres de
 // config/nature.json. Les routes ne sont pas recréées : seul leur terrain latéral est réglé,
@@ -10,7 +11,7 @@
 //
 // Usage :
 //   dotnet run --project tools/AlgerNatureGen -- <carte.mbd> <data/processed/nature> <config/nature.json>
-//       [--sans arbres|mer|dalles|bords|carte ...] [--max-arbres N] [--distance-max N|tout]
+//       [--sans arbres|mer|dalles|bords|fond|carte ...] [--max-arbres N] [--distance-max N|tout]
 //       [--sortie <dossier map> <nom>] [--reseau <network_game.json>]
 // --reseau : pas de terrain au bord des ponts et des trémies décrits dans ce réseau.
 // --distance-max : arbres de bois et de jardins privés gardés jusqu'à N m d'une route (défaut :
@@ -147,9 +148,7 @@ if (!skip.Contains("dalles"))
     Console.WriteLine($"{n} carreaux de terrain");
 }
 
-// --- bords de route
-if (!skip.Contains("bords"))
-{
+// --- grille des classes de sol
     var hdrDoc = ReadJson(Path.Combine(natDir, "sol_classes.json"));
     var hdr = hdrDoc.RootElement;
     int W = hdr.GetProperty("largeur").GetInt32(), H = hdr.GetProperty("hauteur").GetInt32();
@@ -170,6 +169,9 @@ if (!skip.Contains("bords"))
         if (col < 0 || row < 0 || col >= W || row >= H) return "urbain";
         return codeName[grid[row * W + col]];
     }
+// --- bords de route
+if (!skip.Contains("bords"))
+{
     // points des ponts et trémies : leurs tronçons gardent un terrain nul
     var ouvrages = new HashSet<(int, int)>();
     (int, int) Cle(float x, float z) => ((int)MathF.Round(x), (int)MathF.Round(z));
@@ -252,6 +254,85 @@ if (!skip.Contains("bords"))
         n++;
     }
     Console.WriteLine($"bords de route : {nSides} côtés réglés sur {n} tronçons, {nOuvrages} tronçons d'ouvrage laissés sans terrain");
+}
+
+// --- fond de sol : les carreaux de 17_nature.py évitent les rues et les bâtiments, ce qui laisse des
+// trous (ciel ou eau visibles, camion qui tombe). On pose un carreau dans chaque case vide proche d'une
+// route, sous le niveau des chaussées voisines. Les hauteurs viennent d'une fonction de la position
+// seule : deux carreaux voisins ont les mêmes points de contrôle sur leur bord commun.
+if (!skip.Contains("fond") && cfg.TryGetProperty("fond_de_sol", out var fd))
+{
+    float portee = fd.GetProperty("portee_m").GetSingle(), sous = fd.GetProperty("sous_la_route_m").GetSingle();
+    const float S = 50f, RAYON = 45f;
+    using var dal = ReadJson(Path.Combine(natDir, "dalles_terrain.json.gz"));
+    var pris = new HashSet<(int, int)>();
+    float ox = 0, oz = 0; bool origine = false;
+    foreach (var d in dal.RootElement.GetProperty("dalles").EnumerateArray())
+    {
+        var c = V(d.GetProperty("centre"));
+        if (!origine) { ox = c.X; oz = c.Z; origine = true; }
+        pris.Add(((int)MathF.Round((c.X - ox) / S), (int)MathF.Round((c.Z - oz) / S)));
+    }
+    // points des chaussées tous les 8 m, rangés par case de 50 m
+    var pts = new Dictionary<(int, int), List<Vector3>>();
+    (int, int) CaseDe(float x, float z) => ((int)MathF.Round((x - ox) / S), (int)MathF.Round((z - oz) / S));
+    foreach (var rd in map.MapItems.Values.OfType<Road>())
+    {
+        Vector3 a = rd.Node.Position, b = rd.ForwardNode.Position;
+        int m = Math.Max(1, (int)(Vector3.Distance(a, b) / 8));
+        for (int i = 0; i <= m; i++)
+        {
+            var q = Vector3.Lerp(a, b, (float)i / m);
+            var k = CaseDe(q.X, q.Z);
+            if (!pts.TryGetValue(k, out var l)) pts[k] = l = new();
+            l.Add(q);
+        }
+    }
+    int anneau = (int)MathF.Ceiling(portee / S);
+    var hauteurs = new Dictionary<(int, int), float>();
+    float Hauteur(int gx, int gz)   // points de contrôle : grille au tiers de carreau
+    {
+        if (hauteurs.TryGetValue((gx, gz), out var h)) return h;
+        float x = ox - S / 2 + gx * S / 3, z = oz - S / 2 + gz * S / 3;
+        var k = CaseDe(x, z);
+        float bas = float.MaxValue, somme = 0, poids = 0;
+        for (int i = -anneau - 1; i <= anneau + 1; i++) for (int j = -anneau - 1; j <= anneau + 1; j++)
+            if (pts.TryGetValue((k.Item1 + i, k.Item2 + j), out var l))
+                foreach (var q in l)
+                {
+                    float d2 = (q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z);
+                    if (d2 < RAYON * RAYON) bas = MathF.Min(bas, q.Y);
+                    float w = 1 / (d2 + 1); w *= w;
+                    somme += w * q.Y; poids += w;
+                }
+        h = (bas < float.MaxValue ? bas : somme / poids) - sous;
+        return hauteurs[(gx, gz)] = h;
+    }
+    var cases = new HashSet<(int, int)>();
+    foreach (var k in pts.Keys)
+        for (int i = -anneau; i <= anneau; i++) for (int j = -anneau; j <= anneau; j++)
+            if (i * i + j * j <= anneau * anneau) cases.Add((k.Item1 + i, k.Item2 + j));
+    int n = 0;
+    foreach (var (ci, cj) in cases)
+    {
+        if (pris.Contains((ci, cj))) continue;
+        var centre = new Vector3(ox + ci * S, 0, oz + cj * S);
+        int eau = 0;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++)
+            if (ClassAt(centre + new Vector3(i * S / 3, 0, j * S / 3)) == "mer") eau++;
+        if (eau > 4) continue;
+        var hs = new float[4, 4]; float moy = 0;
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { hs[i, j] = Hauteur(ci * 3 + j, cj * 3 + i); moy += hs[i, j] / 16; }
+        centre.Y = moy;
+        var bp = BezierPatch.Add(map, centre, S, S);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
+        {
+            var c = bp.ControlPoints[i, j];
+            bp.ControlPoints[i, j] = new Vector3(c.X, hs[i, j] - moy, c.Z);
+        }
+        n++;
+    }
+    Console.WriteLine($"fond de sol : {n} carreaux ajoutés dans les cases vides");
 }
 
 // --- carte UI
