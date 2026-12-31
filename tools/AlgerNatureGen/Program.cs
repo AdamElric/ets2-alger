@@ -64,7 +64,7 @@ Token? TokenOrNull(JsonElement e, string prop)
     return new Token(s);
 }
 
-Vector3 V(JsonElement p) => new(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle());
+Vector3 V(JsonElement p) => new Vector3(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle()) + Decalage.D;
 
 Console.WriteLine($"Ouverture de {mbd} ...");
 var map = Map.Open(mbd);
@@ -152,6 +152,7 @@ if (!skip.Contains("bords"))
     int W = hdr.GetProperty("largeur").GetInt32(), H = hdr.GetProperty("hauteur").GetInt32();
     float res = hdr.GetProperty("resolution_m").GetSingle();
     float x0 = hdr.GetProperty("coin_nord_ouest_jeu_xz")[0].GetSingle(), z0 = hdr.GetProperty("coin_nord_ouest_jeu_xz")[1].GetSingle();
+    x0 += Decalage.D.X; z0 += Decalage.D.Z;
     byte[] grid;
     using (var gz = new GZipStream(File.OpenRead(Path.Combine(natDir, "sol_classes.bin.gz")), CompressionMode.Decompress))
     using (var ms = new MemoryStream()) { gz.CopyTo(ms); grid = ms.ToArray(); }
@@ -211,7 +212,7 @@ if (!skip.Contains("carte"))
     {
         var type = z.GetProperty("type").GetString()!;
         var pts = z.GetProperty("contour").EnumerateArray()
-            .Select(p => new Vector3(p[0].GetSingle(), seaY, p[1].GetSingle())).ToList();
+            .Select(p => new Vector3(p[0].GetSingle(), seaY, p[1].GetSingle()) + Decalage.D).ToList();
         if (pts.Count < 3) continue;
         var area = MapArea.Add(map, pts, MapAreaType.Visual);
         area.Color = ui.TryGetProperty(type, out var c) ? c.GetUInt32() : 0;
@@ -223,3 +224,16 @@ if (!skip.Contains("carte"))
 map.Save(outDir, outName, true);
 Console.WriteLine($"Carte écrite dans {Path.Combine(outDir, outName)}. Pensez à Map > Recompute map dans l'éditeur.");
 return 0;
+
+// même décalage que AlgerMapGen (ALGER_DECALAGE="dx,dz")
+static class Decalage
+{
+    public static readonly Vector3 D = Lire();
+    static Vector3 Lire()
+    {
+        var s = Environment.GetEnvironmentVariable("ALGER_DECALAGE");
+        if (string.IsNullOrWhiteSpace(s)) return Vector3.Zero;
+        var p = s.Split(',');
+        return new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), 0, float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
+    }
+}

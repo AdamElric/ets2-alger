@@ -68,7 +68,7 @@ var map = new Map();
 map.NormalScale = scale >= 0.99f ? 1 : 1 / scale;
 map.CityScale = scale >= 0.99f ? 1 : 1 / scale;
 
-static Vector3 V(JsonElement p) => new(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle());
+static Vector3 V(JsonElement p) => new Vector3(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle()) + Decalage.D;
 
 // --- Ancien format : routes seules -------------------------------------------------------
 if (!root.TryGetProperty("junctions", out var junctionsEl))
@@ -231,7 +231,7 @@ if (root.TryGetProperty("villes", out var villesEl))
     foreach (var v in villesEl.EnumerateArray())
     {
         var xz = v.GetProperty("position_xz");
-        var c = new Vector3(xz[0].GetSingle(), 0, xz[1].GetSingle());
+        var c = new Vector3(xz[0].GetSingle(), 0, xz[1].GetSingle()) + Decalage.D;
         // altitude : celle du carrefour le plus proche
         var near = openJunctions.Values.OrderBy(o => Vector2.Distance(XZ(o.centre), XZ(c))).FirstOrDefault();
         c.Y = near.centre.Y;
@@ -692,5 +692,19 @@ static class TestPrefabs
         }
         File.WriteAllText(Path.Combine(dir, "entreprises_test.json"), JsonSerializer.Serialize(new { roles }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"{defs.Length} faux prefabs écrits dans {dir}");
+    }
+}
+
+// Décalage global (m) pour placer Alger dans une zone vide de la carte « europe » du jeu :
+// variable d'environnement ALGER_DECALAGE="dx,dz" (ex. "-24000,92000"), absente = aucun décalage.
+static class Decalage
+{
+    public static readonly Vector3 D = Lire();
+    static Vector3 Lire()
+    {
+        var s = Environment.GetEnvironmentVariable("ALGER_DECALAGE");
+        if (string.IsNullOrWhiteSpace(s)) return Vector3.Zero;
+        var p = s.Split(',');
+        return new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), 0, float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
     }
 }
