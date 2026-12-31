@@ -135,7 +135,7 @@ if cities:
     ref = next((u for u in cities if u["attrs"].get("country") == "france"), cities[0])
     for v in net["villes"]:
         ov = {"city_name": q(v["nom"]), "country": pays["token"], "city_name_localized": None,
-              "short_city_name": None, "sort_name": q(v["nom"].upper())}
+              "short_city_name": None}  # pas de sort_name : refusé par le jeu 1.62
         if "population" in ref["sii"]:
             ov["population"] = str(v.get("population", 50000))
         # fichier inclus par @include : unités seules, sans en-tête SiiNunit (sinon le jeu refuse)
