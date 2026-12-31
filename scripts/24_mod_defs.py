@@ -107,6 +107,11 @@ def write(path, body):
     path.write_text("SiiNunit\n{\n" + body + "\n}\n", encoding="utf-8")
 
 
+def write_inc(path, body):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body + "\n", encoding="utf-8")
+
+
 # pays : copie de la France (ou du premier pays trouvé)
 pays = net["pays"]
 countries = [u for u in cat if u["class"] == "country_data"]
@@ -133,7 +138,8 @@ if cities:
               "short_city_name": None, "sort_name": q(v["nom"].upper())}
         if "population" in ref["sii"]:
             ov["population"] = str(v.get("population", 50000))
-        write(mod / "def" / "city" / f"{v['token']}.sii", unit_text("city_data", f"city.{v['token']}", ref["sii"], ov))
+        # fichier inclus par @include : unités seules, sans en-tête SiiNunit (sinon le jeu refuse)
+        write_inc(mod / "def" / "city" / f"{v['token']}.sii", unit_text("city_data", f"city.{v['token']}", ref["sii"], ov))
         inc.append(f'@include "city/{v["token"]}.sii"')
     (mod / "def").mkdir(parents=True, exist_ok=True)
     (mod / "def" / "city.dz_alger.sii").write_text("SiiNunit\n{\n" + "\n".join(inc) + "\n}\n", encoding="utf-8")
